@@ -583,6 +583,14 @@ ejecución deshace ese fichero entero.
   que un titular se quede fuera de la convocatoria: entonces `robot_once` no
   publica el once (salvaguarda), lo deja propuesto y hay que resolverlo a mano.
   **Pendiente**: avisar de las dos cosas en Admin.
+  **Jornada 16 (Elche, 10 de diciembre de 2026) lo repitió**: salió «Adrián»
+  en `sueltos` (no está en la plantilla; probablemente un portero del filial)
+  y entraron 23 de 24. Y además **el cron de la convocatoria tampoco arrancó**:
+  su último pase fue a las 07:47 UTC, antes de abrir la ventana de las 10:00, y
+  nada en las 15 h siguientes; se lanzó a mano con `workflow_dispatch` (por
+  `gh api -X POST repos/jmn88/familia-rojiblanca/actions/workflows/convocatoria.yml/dispatches -f ref=main`)
+  y cargó bien. El despertador de cron-job.org solo cubre `once.yml`: el mismo
+  token vale para `convocatoria.yml` y `avisos.yml` (otra tarea, mismo método).
 - **El club escribe el once en MAYÚSCULAS.** Buscar «once» en minúsculas solo
   encuentra cadenas de la tienda («LINEUP: Alineaciones»), y por eso se dio por
   hecho —mal— que el club no publicaba la alineación.
