@@ -591,6 +591,9 @@ ejecución deshace ese fichero entero.
   `gh api -X POST repos/jmn88/familia-rojiblanca/actions/workflows/convocatoria.yml/dispatches -f ref=main`)
   y cargó bien. El despertador de cron-job.org solo cubre `once.yml`: el mismo
   token vale para `convocatoria.yml` y `avisos.yml` (otra tarea, mismo método).
+  **El once de la J16 (11 de diciembre) sí salió solo**: el robot vigiló desde las 18:01 de Madrid
+  y lo publicó a las 20:07 (`publicado: true`), en cuanto el club lo escribió; antes de eso
+  «todavía no está publicado» era lo normal, no un fallo.
 - **El club escribe el once en MAYÚSCULAS.** Buscar «once» en minúsculas solo
   encuentra cadenas de la tienda («LINEUP: Alineaciones»), y por eso se dio por
   hecho —mal— que el club no publicaba la alineación.
