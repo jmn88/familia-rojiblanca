@@ -118,13 +118,13 @@ base de datos y nunca salen de ella.
 
 - Entra en la pestaña **Admin** y escribe la contraseña de administrador que
   quieras: **la primera que introduzcas queda fijada** como contraseña de admin.
-- Cada participante, la primera vez que entra, elige su nombre y escribe un PIN
+- Cada participante, la primera vez que entra, toca su nombre y escribe un PIN
   de 4 dígitos: **ese PIN queda registrado** como suyo. Si alguien lo olvida, tú
   puedes reiniciarlo desde Admin.
 
 ## Cómo funciona
 
-- **Mi alineación**: eliges 11 jugadores de la plantilla. Puedes cambiarlos las
+- **Mi once**: eliges 11 jugadores de la plantilla. Puedes cambiarlos las
   veces que quieras hasta el cierre; vale la última versión guardada.
 - **Solo se juega al próximo partido.** Aunque el calendario tenga las 38
   jornadas cargadas, solo se puede alinear a la primera que siga con el plazo
@@ -305,13 +305,13 @@ como segundo despertador.
 
 ## Alguien quiere entrar en la porra
 
-En la pantalla de **Mi alineación**, debajo del botón de entrar, hay un
-**«Pedir entrar en la porra»**. Quien no esté en la lista rellena su nombre, el
+En la pantalla de **Mi once**, debajo del botón de entrar, hay un
+**«Pedir entrar»**. Quien no esté en la lista rellena su nombre, el
 PIN que quiera usar y, si le apetece que le avisemos, su correo. Y ya está: a ti
 te llega un correo y lo apruebas cuando puedas.
 
-Hasta que tú lo apruebes, esa persona **no existe** para la web: no sale en el
-desplegable de entrar, ni en la clasificación, ni recibe ningún aviso, ni cuenta
+Hasta que tú lo apruebes, esa persona **no existe** para la web: no sale entre
+los nombres de la pantalla de entrar, ni en la clasificación, ni recibe ningún aviso, ni cuenta
 como que «no participó» en ninguna jornada.
 
 Para resolverlo: **Admin → Solicitudes para entrar**. Salen el nombre, cuándo lo
@@ -372,8 +372,9 @@ apuntado como enviado.
 
 Es **voluntario y lo decide cada uno**. La primera vez que entras con tu nombre
 te sale la pregunta arriba del todo, con un *Ahora no* que la quita para
-siempre. Después, la tarjeta se queda al final de «Mi alineación» para poner el
-correo, cambiarlo, apagar los avisos o borrarlo, cuando quieras.
+siempre. Después se queda al final de «Mi once» (el botón con tu nombre,
+arriba, te lleva allí), con un interruptor para encender o apagar los avisos y la
+opción de cambiar o borrar el correo.
 
 **El correo se guarda cifrado y no vuelve a salir de la base de datos.** No
 aparece en la web, no lo puede leer nadie del grupo y **tú tampoco**: en la tabla
@@ -420,8 +421,8 @@ El Sevilla publica la convocatoria de cada partido como una imagen con el dorsal
 y el apellido de cada jugador. La web la lee sola:
 
 1. **Admin → Convocatoria.** Elige la jornada (viene puesta la del próximo
-   partido) y sube la foto, tal cual te llegue por WhatsApp.
-2. Pulsa **Analizar la foto**. La primera vez tarda algo más (medio minuto,
+   partido), abre «Leerla de una foto» y sube la foto, tal cual te llegue por WhatsApp.
+2. Pulsa **Leer la foto**. La primera vez tarda algo más (medio minuto,
    según el móvil) porque se descarga el lector de texto; después va rápido.
    La foto **no se sube a ningún sitio**: se lee en tu propio móvil.
 3. Te deja marcados los jugadores que ha reconocido, y aparte las líneas que no
@@ -434,7 +435,7 @@ y el apellido de cada jugador. La web la lee sola:
    convocar** — si ves ahí a alguien que sí estaba en la foto, márcalo y listo.
 5. **Guardar convocatoria.**
 
-A partir de ahí, en «Mi alineación» los no convocados salen tachados y no se
+A partir de ahí, en «Mi once» los no convocados salen tachados y no se
 pueden elegir. Quien ya hubiera enviado un once con alguno de ellos ve un aviso
 con los nombres, y ese jugador le sale tachado sobre el campo.
 

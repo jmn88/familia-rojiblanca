@@ -135,7 +135,7 @@ def mensaje(a, datos, hoy, con_imagen, imagen_url=None):
 
     lineas += ["", "Las alineaciones de todos, con sus aciertos, están en la web:", WEB, "", "—",
                "Familia Rojiblanca. Recibes este correo porque activaste los avisos. Para "
-               "dejar de recibirlos, entra en la web, ve a «Mi alineación» y apágalos abajo "
+               "dejar de recibirlos, entra en la web, ve a «Mi once» y apágalos abajo "
                "del todo."]
 
     texto = "\n".join(lineas)

@@ -62,8 +62,8 @@ Trabaja como se ha trabajado hasta ahora, que ha funcionado bien:
 Cuatro pestañas. Todo lo que importa lo comprueba la base de datos, no el
 navegador.
 
-### Mi alineación
-- Entrar con el nombre (desplegable) y un PIN de 4 dígitos. El primero que
+### Mi once (en el código, `alineacion`)
+- Entrar tocando tu nombre y con un PIN de 4 dígitos. El primero que
   escribes queda fijado como el tuyo.
 - **Pedir entrar**: quien no esté en la lista puede solicitarlo desde esa misma
   pantalla (nombre, PIN y correo si quiere avisos). No entra hasta que Jesús lo
@@ -95,10 +95,13 @@ navegador.
 - Solo se listan las jornadas ya cerradas y el próximo partido.
 
 ### General
-- Clasificación acumulada y tabla jornada a jornada.
+- Clasificación acumulada, quién sube y baja, gráfica de la temporada (tocando un
+  nombre se destaca su línea) y tabla jornada a jornada.
 - Empates mostrados como tales (1, 1, 3…), sin criterio de desempate.
 
 ### Admin (solo Jesús, con contraseña propia)
+- Arriba, **lo que necesita atención** (cada cosa lleva a su apartado); debajo, los
+  seis apartados plegados.
 - **Jornadas**: crear y editar, marcar la hora como oficial, prorrogar el cierre
   (+10 / +30 min). La hora la trae sola el robot del calendario (ver «Los
   robots»); si la confirmaste tú y el club dice otra cosa, sale el aviso en rojo
@@ -123,9 +126,25 @@ navegador.
   publican tal cual en GitHub Pages.
 - **Supabase como base de datos**, con la web hablándole por funciones RPC de
   PostgREST (`POST /rest/v1/rpc/<funcion>`).
-- **Identidad**: desplegable con el nombre + PIN de 4 dígitos. El primer inicio
+- **Identidad**: tu nombre (se toca en una lista) + PIN de 4 dígitos. El primer inicio
   de sesión fija el PIN de esa persona. El administrador tiene contraseña propia
   y la primera que se escribe queda fijada. **Único administrador: Jesús.**
+
+### El diseño (diciembre de 2026)
+- **Rediseño entero a petición del usuario**: la web de tarjetas blancas sobre gris
+  le parecía pasada de moda. Aprobó un borrador antes de tocar nada; si pide otro
+  cambio grande de aspecto, **enséñale primero un borrador**.
+- **Cada pantalla son dos planos**: `esc`, el escenario rojo con lo importante (el
+  partido y el campo, quién gana, quién va líder), y `hoja`, donde se hace o se lee
+  lo demás. En el móvil van uno debajo del otro, con el menú abajo; en el
+  ordenador, lado a lado. Los monta `pantalla()` en `app.js`.
+- **El campo es rojo, no verde**, y los jugadores son camisetas (`camisetaSVG`): es
+  lo que hace la web reconocible. Camiseta hueca y nombre tachado = falló, o no
+  puede acertar. El amarillo albero queda para cifras clave, porteros y avisos.
+- **Los huecos del campo son una ayuda, no una táctica**: siguen valiendo once
+  jugadores cualesquiera.
+- La letra (Sofia Sans) viene de Google Fonts; si no carga, se usa la del sistema.
+- La imagen de WhatsApp (`app/resumen.js`) **sigue con el aspecto anterior**.
 
 ### Reglas del concurso
 - **Alineación**: 11 jugadores libres de la plantilla, sin validar posiciones. Se
@@ -438,7 +457,7 @@ seguridad no puede depender del navegador**:
 Ficheros:
 
 ```
-index.html            la web (4 pestañas: Mi alineación, Jornada, General, Admin)
+index.html            la web (4 pestañas: Mi once, Jornada, General, Admin)
 demo.html             la misma web con datos de ejemplo y sin base de datos
 app/config.js         URL y clave de Supabase
 app/api.js            llamadas RPC a la base de datos
@@ -493,6 +512,11 @@ Cada fichero va en su transacción (`--single-transaction`): un error a media
 ejecución deshace ese fichero entero.
 
 ## Trampas conocidas (errores ya cometidos, no repetirlos)
+
+- **Si cambias `css/` o `app/`, sube el número de `?v=N`** en `index.html` y
+  `demo.html`. Sin eso, el navegador mezcla durante un rato la página nueva con el
+  estilo viejo guardado y se ve rota: pasó al probar el rediseño, y a los
+  participantes les habría pasado al publicarlo.
 
 - **El club no presenta la convocatoria dos veces igual, así que no dependas de
   la frase.** J1: «La lista completa la forman:». J2: «La convocatoria al completo
@@ -793,6 +817,14 @@ de dar de baja a Oso hubo que arreglar que `api_estado` escondía a los jugadore
 inactivos: ver la trampa de las bajas, más arriba.
 
 ## Pendiente
+
+- **El rediseño está en la rama `rediseno`**, esperando a que el usuario fusione el
+  PR (21 de diciembre de 2026). Comprobado en el navegador, en móvil, ordenador y
+  modo oscuro: en la demo, entrar, elegir y enviar, avisos, convocatoria que deja
+  fuera a alguien, baja de la plantilla, once conocido antes de hora, cierre en
+  directo, Admin (solicitud, convocatoria, once, alta y plantilla); y con los datos
+  reales, sin entrar, las 18 jornadas y la general. **Sin probar**: un móvil de
+  verdad, y entrar y guardar contra la base de datos real. No toca el SQL.
 
 0. **El once automático y el correo de resultados están en `main`** (PR #23,
    fusionado el 13 de septiembre de 2026; el SQL se aplicó en verde). Ver «Decisiones»

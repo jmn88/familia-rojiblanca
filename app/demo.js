@@ -4,7 +4,7 @@
    La web de verdad (index.html) usa app/api.js y la base de datos real. */
 
 const API = (function () {
-  const CLAVE = "fr_demo_v8";   // al cambiar los datos de ejemplo se sube el número
+  const CLAVE = "fr_demo_v9";   // al cambiar los datos de ejemplo se sube el número
   const dia = 864e5;
 
   const NOMBRES = ["Andrii", "Chiquitín", "Javi", "Jesús", "Tio P", "Tito"];
@@ -26,6 +26,13 @@ const API = (function () {
     const participantes = NOMBRES.map((nombre, i) =>
       ({ id: i + 1, nombre, pin: null, email_pista: null, avisos: false, avisos_preguntado: false }));
 
+    // el próximo partido es siempre pasado mañana: con una fecha fija, en cuanto
+    // pasaba ya no se podía elegir once en la demo
+    const kick2 = new Date(Date.now() + 2 * dia);
+    kick2.setHours(21, 30, 0, 0);
+    const kick1 = new Date(kick2.getTime() - 7 * dia);
+    const kick3 = new Date(kick2.getTime() + 7 * dia);
+
     // identificadores de jugador (el orden de PLANTILLA), no dorsales
     const once = [1, 9, 6, 8, 10, 11, 12, 13, 18, 21, 20];   // once "oficial" de ejemplo
     const alineaciones = [
@@ -39,7 +46,7 @@ const API = (function () {
       { jornada_id: 2, participante_id: 5, picks: [1, 4, 6, 3, 10, 11, 12, 15, 16, 21, 22] }
     ].map((a, i) => {
       // se envían el día antes, y un par de ellas se retocan más tarde
-      const enviada = new Date(Date.now() - dia - i * 36e5);
+      const enviada = new Date((a.jornada_id === 1 ? +kick1 : Date.now()) - dia - i * 36e5);
       const retoque = i % 3 === 0 ? new Date(+enviada + 5 * 36e5) : enviada;
       return { ...a, enviada_en: enviada.toISOString(), actualizada_en: retoque.toISOString() };
     });
@@ -47,10 +54,6 @@ const API = (function () {
     // Convocatoria de ejemplo del próximo partido: la plantilla entera menos
     // Marcao (8), Manuel Ángel (14) y Alfon (18), que se quedan fuera.
     const convocados = jugadores.map(g => g.id).filter(id => ![8, 14, 18].includes(id));
-
-    const kick2 = new Date("2026-08-15T21:30:00+02:00");
-    const kick1 = new Date(kick2.getTime() - 7 * dia);
-    const kick3 = new Date(kick2.getTime() + 7 * dia);
 
     return {
       participantes, jugadores, alineaciones, admin_pass: null, sesiones: {},
