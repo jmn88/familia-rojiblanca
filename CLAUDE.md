@@ -54,6 +54,9 @@ Trabaja como se ha trabajado hasta ahora, que ha funcionado bien:
   solo cambia `CLAUDE.md` o el `README.md` súbelo tú sin preguntar — no despliega
   nada y, esperando un PR propio, acababa colándose en el siguiente y ensuciando
   el diff (pasó dos veces).
+  Si te pide que lo abras y lo fusiones tú (pasó con los PR #28 y #29), se hace en la
+  página de GitHub con el navegador integrado; si no hay sesión, que entre él ahí.
+  Es para esos PR, no un permiso general.
 - Y si él dice «no lo pases a prod», eso manda sobre todo lo anterior: commit en
   local y le avisas del comando.
 
@@ -740,6 +743,11 @@ ejecución deshace ese fichero entero.
 
 ## Estado actual
 
+**El rediseño está en producción** desde el 21 de diciembre de 2026: la web (PR #28)
+y la imagen del resumen (PR #29). Comprobado en la web publicada: ficheros idénticos
+a los del repositorio, Mi once, Jornada y General con los datos reales, y la imagen de
+la jornada 17. Antes, en la demo, casi todo lo demás; lo que falta, en «Pendiente».
+
 Todo lo descrito arriba está **funcionando y verificado en vivo**:
 
 - Base de datos al día: el secret `SUPABASE_DB_URL` está puesto y cada push de
@@ -825,20 +833,10 @@ inactivos: ver la trampa de las bajas, más arriba.
 
 ## Pendiente
 
-- **La imagen del resumen con el diseño nuevo está en la rama `resumen-rediseno`**,
-  que sale de `rediseno`: se fusiona **después** de esa. Comprobado (21 de diciembre
-  de 2026) con jornadas reales, desde el botón Compartir y desde
-  `robot/resumen_imagen.py`, con y sin Google Fonts, y con casos forzados (nadie
-  puntúa, once fallos, nombres largos). **Sin probar**: en las máquinas de GitHub y
-  la hoja de compartir en un móvil. Se ve sin molestar a nadie lanzando
-  «Resultados por correo» con el número de una jornada ya jugada.
-- **El rediseño está en la rama `rediseno`**, esperando a que el usuario fusione el
-  PR (21 de diciembre de 2026). Comprobado en el navegador, en móvil, ordenador y
-  modo oscuro: en la demo, entrar, elegir y enviar, avisos, convocatoria que deja
-  fuera a alguien, baja de la plantilla, once conocido antes de hora, cierre en
-  directo, Admin (solicitud, convocatoria, once, alta y plantilla); y con los datos
-  reales, sin entrar, las 18 jornadas y la general. **Sin probar**: un móvil de
-  verdad, y entrar y guardar contra la base de datos real. No toca el SQL.
+- **Del rediseño quedan tres cosas por ver**: la web en un móvil de verdad (incluida
+  la hoja de compartir), entrar y guardar un once contra la base de datos real, y la
+  imagen nueva dibujada en las máquinas de GitHub. Esto último se ve sin molestar a
+  nadie lanzando «Resultados por correo» con el número de una jornada ya jugada.
 
 0. **El once automático y el correo de resultados están en `main`** (PR #23,
    fusionado el 13 de septiembre de 2026; el SQL se aplicó en verde). Ver «Decisiones»
