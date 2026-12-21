@@ -93,7 +93,7 @@ def sin_hora(j):
 def pie(enlace="Manda tu once aquí:"):
     return ["", enlace, WEB, "", "—",
             "Familia Rojiblanca. Recibes este aviso porque lo activaste tú. Para dejar de "
-            "recibirlos, entra en la web, ve a «Mi alineación» y apágalos abajo del todo."]
+            "recibirlos, entra en la web, ve a «Mi once» y apágalos abajo del todo."]
 
 
 # --------------------------------------------------------- los dos correos ---
