@@ -21,6 +21,9 @@ pesa una decima parte:
     python robot/resumen_imagen.py resumen.png < pendientes.json
     python robot/resumen_imagen.py resumen.jpg --formato jpeg --calidad 0.8 --ancho 1080 < pendientes.json
 
+La letra (Sofia Sans) viene de Google Fonts, como en la web. Si Google no
+contesta, se vuelve a intentar sin ella y sale con la que haya en el equipo.
+
 Si no encuentra Chrome (variable CHROME o los nombres de siempre), o Chrome no
 devuelve la imagen, acaba con error y sin fichero: el correo sale igual, solo
 que sin la imagen. Es a proposito: mejor un correo sin foto que ningun correo.
@@ -51,19 +54,22 @@ CANDIDATOS = [
 PAGINA = """<!doctype html>
 <meta charset="utf-8">
 <title>resumen</title>
+%(letra)s
 <script src="%(resumen_js)s"></script>
 <body>
 <script>
   const D = %(datos)s;
   const porId = new Map(D.jugadores.map(j => [j.id, j]));
   const jugador = id => porId.get(id) || null;
-  const nombre  = id => (porId.get(id) || {}).nombre || ("#" + id);
+  // Primero la letra: un lienzo no se repinta cuando llega, asi que hay que
+  // tenerla antes de dibujar. Si no llega, se dibuja con la que haya.
+  RESUMEN.letra(8000).then(() => {
   const lienzo = RESUMEN.lienzo({
     jornada: D.jornada,
     filas: D.filas,
     general: D.general,
     jornadasJugadas: D.jornadas_jugadas,
-    nombre, jugador,
+    jugador,
     fecha: D.fecha
   });
   // A la anchura que se pida, y en el formato que se pida (JPEG para el
@@ -81,9 +87,14 @@ PAGINA = """<!doctype html>
   pre.id = "imagen";
   pre.textContent = final.toDataURL(D.formato, D.calidad);
   document.body.appendChild(pre);
+  });
 </script>
 </body>
 """
+
+# La misma letra que index.html.
+LETRA = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
+         'family=Sofia+Sans+Extra+Condensed:wght@700;800&family=Sofia+Sans:wght@400;500;600;700">')
 
 
 def fecha_de(kickoff_local):
@@ -112,12 +123,22 @@ def como_url(ruta):
 
 
 def dibujar(datos, destino, formato="png", calidad=0.85, ancho=None):
+    """La imagen, con la letra de la web si se puede y sin ella si no."""
+    try:
+        return pintar(datos, destino, formato, calidad, ancho, LETRA)
+    except (RuntimeError, subprocess.TimeoutExpired) as e:
+        print("Con la letra de la web no ha salido (%s); se dibuja sin ella." % e, file=sys.stderr)
+        return pintar(datos, destino, formato, calidad, ancho, "")
+
+
+def pintar(datos, destino, formato, calidad, ancho, letra):
     navegador = chrome()
     if not navegador:
         raise RuntimeError("no encuentro Chrome (pon la ruta en la variable CHROME)")
 
     j = datos["jornada"]
     pagina = PAGINA % {
+        "letra": letra,
         "resumen_js": como_url(RESUMEN_JS),
         "datos": json.dumps({
             "jornada": j,
@@ -145,10 +166,10 @@ def dibujar(datos, destino, formato="png", calidad=0.85, ancho=None):
             navegador, "--headless=new", "--disable-gpu", "--no-sandbox",
             "--no-first-run", "--disable-extensions", "--hide-scrollbars",
             "--user-data-dir=" + os.path.join(carpeta, "perfil"),
-            "--virtual-time-budget=10000",
+            "--virtual-time-budget=15000",
             "--dump-dom", como_url(html),
         ]
-        salida = subprocess.run(orden, capture_output=True, timeout=120)
+        salida = subprocess.run(orden, capture_output=True, timeout=60)
         dom = salida.stdout.decode("utf-8", "replace")
         m = re.search(r"data:image/[a-z]+;base64,([A-Za-z0-9+/=]+)", dom)
         if not m:

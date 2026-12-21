@@ -607,7 +607,8 @@ async function pintarJornada() {
       ${campoHTML(j.once_oficial)}<p class="sub">El once del Sevilla</p>`;
     hoja = `<div><h2>Clasificación del día</h2><p class="cuando sub">Toca un nombre para ver su once.</p>
       <div class="lista" style="margin-top:14px">${conPuntos.map(f => filaJornadaHTML(f, j.once_oficial)).join("")}</div></div>`;
-    // la general se pide ya, sin esperar, para que el resumen salga al instante
+    // la general y la letra se piden ya, sin esperar, para que el resumen salga al instante
+    RESUMEN.letra();
     S.generalPromesa = API.rpc("api_general", {});
     S.generalPromesa.catch(() => {});       // si falla, ya se dirá al compartir
   }
@@ -655,7 +656,6 @@ async function compartirResumen() {
       filas: d.filas || [],
       general: g.tabla || [],
       jornadasJugadas: new Set((g.detalle || []).map(x => x.numero)).size,
-      nombre: nombreJug,
       jugador: jug,
       fecha: `${fechaLarga(j.kickoff)} · ${hora(j.kickoff)}`
     });

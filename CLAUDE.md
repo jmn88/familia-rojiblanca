@@ -88,9 +88,9 @@ navegador.
   alineación y, si la retocó, cuándo fue el último cambio.
 - Con el once oficial puesto: aciertos, puntos y clasificación del día.
 - **Compartir el resumen**: con la jornada puntuada, un botón genera una imagen
-  para el grupo de WhatsApp (ganador, clasificación del día con la barra de
-  aciertos y a quién falló cada uno, la general con flechas de quién sube y
-  baja, y el once sobre el campo). En el móvil abre la hoja de compartir; en
+  para el grupo de WhatsApp (ganador, el once sobre el campo, clasificación del
+  día con la barra de aciertos y a quién falló cada uno, y la general con flechas
+  de quién sube y baja). En el móvil abre la hoja de compartir; en
   el ordenador descarga el PNG. Ver «Decisiones».
 - Solo se listan las jornadas ya cerradas y el próximo partido.
 
@@ -144,7 +144,9 @@ navegador.
 - **Los huecos del campo son una ayuda, no una táctica**: siguen valiendo once
   jugadores cualesquiera.
 - La letra (Sofia Sans) viene de Google Fonts; si no carga, se usa la del sistema.
-- La imagen de WhatsApp (`app/resumen.js`) **sigue con el aspecto anterior**.
+- **La imagen de WhatsApp lleva el mismo diseño** (`app/resumen.js`). La forma de
+  la camiseta y los colores están escritos dos veces, ahí y en `camisetaSVG` /
+  `estilos.css`: si cambias unos, cambia los otros.
 
 ### Reglas del concurso
 - **Alineación**: 11 jugadores libres de la plantilla, sin validar posiciones. Se
@@ -248,22 +250,27 @@ navegador.
   WhatsApp no admite publicar nada automáticamente, y en el móvil
   `navigator.share` abre la hoja de compartir del sistema con la imagen ya
   hecha, que lleva a WhatsApp en un toque. Sin servidor, sin librerías: un
-  `<canvas>` en `app/resumen.js`, 1080 px de ancho (lo que WhatsApp enseña sin
-  recortar), y el alto el que haga falta.
-- **La general se pide por adelantado** al pintar la jornada (`S.generalPromesa`)
-  para que al pulsar no haya espera: el permiso de compartir del navegador
+  `<canvas>` en `app/resumen.js`, de 1440 px de ancho y el alto que haga falta.
+- **La general y la letra se piden por adelantado** al pintar la jornada
+  (`S.generalPromesa`, `RESUMEN.letra()`) para que al pulsar no haya espera: el permiso de compartir del navegador
   caduca a los pocos segundos del toque, y una consulta lenta lo tiraría a la
   descarga.
 - Sin hoja de compartir (ordenador) se descarga el PNG y se avisa.
 - **Casi cuadrada, a dos columnas** (decisión del usuario, 12 de septiembre de
   2026): la primera versión era una columna de 1080 × 3000 y WhatsApp la
-  enseñaba recortada en el chat hasta abrirla. Ahora va a 1440 de ancho con la
-  jornada y la general lado a lado y el campo apaisado debajo (~1,2 de alto por
-  cada 1 de ancho). Si añades algo, que no vuelva a estirarse.
-- **Los emojis los pinta el sistema**: en Windows salen distintos que en
-  Android, y da igual, porque la imagen se genera en el móvil de quien pulsa.
-  (En el correo de resultados la genera Linux: ahí van Roboto y Noto Color
-  Emoji, que se instalan en el propio paso de `resultados.yml`.)
+  enseñaba recortada en el chat hasta abrirla. Desde el rediseño (aprobado sobre
+  un borrador, 21 de diciembre de 2026): arriba, en rojo, quién gana y el campo;
+  debajo, la jornada y la general lado a lado (~1,2 de alto por cada 1 de ancho).
+  Si añades algo, que no vuelva a estirarse.
+- **Con más de tres ganadores el titular los cuenta** («Empate entre 6») y los
+  nombres van debajo: pasa a menudo y antes salían cortados con «…».
+- **Sin emojis ni símbolos raros**: dependen de las letras de cada equipo, y en el
+  correo el «＝» de la general llegaba como un cuadradito. Camisetas y flechas se
+  dibujan.
+- **Un lienzo no se repinta cuando llega la letra**, así que hay que tenerla antes:
+  `RESUMEN.letra()` la espera (con tope) y `lienzo()` sigue siendo síncrona. El
+  robot la baja de Google Fonts igual que la web; si no contesta, la imagen sale
+  con la del equipo (Roboto en GitHub, que por eso se sigue instalando).
 - **La misma imagen la dibuja también el robot de los resultados**, para
   adjuntarla al correo, y lo hace con el MISMO `app/resumen.js`: `RESUMEN.lienzo()`
   (síncrona, devuelve el canvas) se abre en un Chrome sin ventana con
@@ -818,6 +825,13 @@ inactivos: ver la trampa de las bajas, más arriba.
 
 ## Pendiente
 
+- **La imagen del resumen con el diseño nuevo está en la rama `resumen-rediseno`**,
+  que sale de `rediseno`: se fusiona **después** de esa. Comprobado (21 de diciembre
+  de 2026) con jornadas reales, desde el botón Compartir y desde
+  `robot/resumen_imagen.py`, con y sin Google Fonts, y con casos forzados (nadie
+  puntúa, once fallos, nombres largos). **Sin probar**: en las máquinas de GitHub y
+  la hoja de compartir en un móvil. Se ve sin molestar a nadie lanzando
+  «Resultados por correo» con el número de una jornada ya jugada.
 - **El rediseño está en la rama `rediseno`**, esperando a que el usuario fusione el
   PR (21 de diciembre de 2026). Comprobado en el navegador, en móvil, ordenador y
   modo oscuro: en la demo, entrar, elegir y enviar, avisos, convocatoria que deja
