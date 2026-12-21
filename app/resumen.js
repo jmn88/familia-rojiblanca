@@ -1,40 +1,54 @@
 /* El resumen de la jornada como imagen, para compartirlo por WhatsApp.
 
    Se dibuja aquí mismo, en el navegador, sobre un <canvas>: no hace falta
-   servidor, ni robot, ni librería. Lleva el partido y quién ganó la jornada en
-   la cabecera; debajo, a dos columnas, la clasificación del día (con los
-   aciertos de cada uno y a quién falló) y la general (con lo que sumó cada uno
-   y si sube o baja); y abajo del todo el once del Sevilla sobre el campo.
+   servidor, ni robot, ni librería. Va con el mismo diseño que la web: arriba,
+   el escenario rojo con quién gana y el once del Sevilla sobre el campo; abajo,
+   la hoja blanca a dos columnas, con la clasificación del día (los aciertos de
+   cada uno y a quién falló, en camiseta hueca y con el nombre tachado) y la
+   general (lo que sumó cada uno y si sube o baja).
 
-   Va a dos columnas a propósito: una imagen alargada WhatsApp la enseña
-   recortada hasta que la abres, y así queda casi cuadrada y se ve entera en el
-   propio chat.
+   Va casi cuadrada a propósito: una imagen alargada WhatsApp la enseña
+   recortada hasta que la abres, y así se ve entera en el propio chat.
 
    En el móvil se abre la hoja de compartir del sistema (navigator.share), que
    ofrece WhatsApp directamente; donde eso no exista (ordenador) se descarga el
    PNG y se comparte a mano.
 
-   Los emojis los pinta el propio sistema con su fuente de emojis, así que se
-   ven como en cualquier otra aplicación del móvil. */
+   No lleva emojis ni símbolos raros: dependen de las letras que tenga instaladas
+   cada equipo, y en el del correo salían cuadraditos. Lo que no es texto normal
+   (camisetas, flechas) se dibuja. */
 
 const RESUMEN = (function () {
 
   const ANCHO  = 1440;   // ancho de sobra para dos columnas; WhatsApp lo reduce solo
-  const MARGEN = 44;
-  const HUECO  = 26;     // entre las dos columnas
-  const RELLENO = 32;    // dentro de cada tarjeta
+  const MARGEN = 56;
+  const HUECO  = 72;     // entre las dos columnas
+  const SANGRIA = 58;    // lo que ocupa el número del puesto
 
+  // los mismos colores que css/estilos.css
   const C = {
-    rojo: "#c8102e", rojoOsc: "#8e0b21", rojoClaro: "#fbe9ec",
-    tinta: "#14161a", suave: "#6a7280", borde: "#e6e8ed", fondo: "#f3f4f6", papel: "#ffffff",
-    verde: "#1a8a45", verdeClaro: "#e2f4e8", cesped1: "#2a7f4b", cesped2: "#256e42"
+    rojo: "#c4102c", raya: "#b40c26", luz: "#d92440", albero: "#f4b934",
+    tinta: "#1f1114", suave: "#6f5b5f", borde: "#ecdfe1", papel: "#ffffff", verde: "#1a7a40"
   };
-  const FUENTE = '-apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
-  const f = (peso, px, estilo = "") => `${estilo} ${peso} ${px}px ${FUENTE}`.trim();
+
+  /* La letra de la web viene de Google Fonts. Si no está cargada se usa la que
+     haya: como todo se mide antes de pintarlo, cambia el aspecto pero no se
+     descoloca nada. */
+  const f = (peso, px) => `${peso} ${px}px "Sofia Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
+  const t = px => `800 ${px}px "Sofia Sans Extra Condensed", "Arial Narrow", "Roboto Condensed", Roboto, sans-serif`;
+
+  // Espera a que esté cargada, pero no para siempre: mejor otra letra que nada.
+  function letra(tope = 1500) {
+    if (!document.fonts) return Promise.resolve();
+    return Promise.race([
+      Promise.all([t(40), f(500, 28), f(600, 28), f(700, 28)].map(x => document.fonts.load(x))),
+      new Promise(listo => setTimeout(listo, tope))
+    ]).catch(() => {});
+  }
 
   /* ------------------------------------------------------------ dibujo --- */
 
-  function caja(ctx, x, y, w, h, r, relleno, borde, grosor = 2) {
+  function caja(ctx, x, y, w, h, r, relleno) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -42,15 +56,7 @@ const RESUMEN = (function () {
     ctx.arcTo(x, y + h, x, y, r);
     ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
-    if (relleno) { ctx.fillStyle = relleno; ctx.fill(); }
-    if (borde)   { ctx.strokeStyle = borde; ctx.lineWidth = grosor; ctx.stroke(); }
-  }
-
-  function circulo(ctx, x, y, r, relleno, borde, grosor = 2) {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    if (relleno) { ctx.fillStyle = relleno; ctx.fill(); }
-    if (borde)   { ctx.strokeStyle = borde; ctx.lineWidth = grosor; ctx.stroke(); }
+    ctx.fillStyle = relleno; ctx.fill();
   }
 
   function texto(ctx, s, x, y, fuente, color, alinear = "left") {
@@ -66,9 +72,9 @@ const RESUMEN = (function () {
   // corta con «…» lo que no quepa
   function recortar(ctx, s, fuente, max) {
     if (ancho(ctx, s, fuente) <= max) return s;
-    let t = s;
-    while (t.length > 1 && ancho(ctx, t + "…", fuente) > max) t = t.slice(0, -1);
-    return t.trimEnd() + "…";
+    let r = s;
+    while (r.length > 1 && ancho(ctx, r + "…", fuente) > max) r = r.slice(0, -1);
+    return r.trimEnd() + "…";
   }
 
   // parte un texto en renglones que quepan
@@ -84,6 +90,19 @@ const RESUMEN = (function () {
     return lineas;
   }
 
+  // la letra más grande de la lista con la que el texto cabe en esos renglones
+  function encajar(ctx, s, tallas, max, renglones) {
+    for (const px of tallas) {
+      const lineas = envolver(ctx, s, t(px), max);
+      if (px === tallas[tallas.length - 1]
+          || (lineas.length <= renglones && lineas.every(l => ancho(ctx, l, t(px)) <= max))) {
+        return { px, lineas: lineas.map(l => recortar(ctx, l, t(px), max)) };
+      }
+    }
+  }
+
+  const enumerar = n => n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} y ${n[n.length - 1]}`;
+
   // Empates con el mismo puesto: 1, 1, 3…
   function puestos(filas, campo = "puntos") {
     let puesto = 0, previo = null;
@@ -93,227 +112,203 @@ const RESUMEN = (function () {
     });
   }
 
-  // medalla para los tres primeros; los demás, un número en gris
-  function medalla(ctx, x, y, puesto, conMedalla = true) {
-    const emoji = { 1: "🥇", 2: "🥈", 3: "🥉" }[puesto];
-    if (emoji && conMedalla) { texto(ctx, emoji, x, y + 16, f("400", 40), C.tinta, "center"); return; }
-    circulo(ctx, x, y, 22, C.fondo);
-    texto(ctx, String(puesto), x, y + 8, f("800", 22), C.suave, "center");
+  /* La camiseta, con la misma forma que camisetaSVG() en app.js: si cambias una,
+     cambia la otra. 'hueca' es el color del contorno: la del que se falló. */
+  const FORMA = "M18 4 6 9 1 22l9 4 4-5v26h26V21l4 5 9-4-5-13-12-5q-9 8-18 0Z";
+  function camiseta(ctx, x, y, w, dorsal, posicion, hueca) {
+    const portero = posicion === "POR";
+    const tinta = hueca || (portero ? C.tinta : C.rojo);
+    const forma = new Path2D(FORMA);
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(w / 54, w / 54);
+    ctx.lineJoin = "round";
+    if (hueca) { ctx.strokeStyle = hueca; ctx.lineWidth = 2.6; ctx.stroke(forma); }
+    else {
+      ctx.fillStyle = portero ? C.albero : C.papel; ctx.fill(forma);
+      ctx.fillStyle = "rgba(31,17,20,.09)";
+      ctx.fill(new Path2D("M34 5v42h6V21l4 5 9-4-5-13-12-5Z"));
+      ctx.strokeStyle = tinta; ctx.lineWidth = 3;
+      ctx.stroke(new Path2D("M18 4q9 8 18 0M1.8 20l9 4M52.2 20l-9 4"));
+    }
+    texto(ctx, dorsal == null ? "·" : String(dorsal), 27, 36, t(23), tinta, "center");
+    ctx.restore();
   }
 
-  /* Una tarjeta blanca. Se dibuja dos veces: primero a ciegas para saber
-     cuánto mide, y luego de verdad con el fondo debajo. Con altoMin se
-     igualan las dos columnas. */
-  function tarjeta(ctx, x, y, w, dibujar, altoMin = 0) {
-    ctx.save(); ctx.globalAlpha = 0;
-    const alto = dibujar(ctx, x + RELLENO, y + RELLENO, w - RELLENO * 2);
-    ctx.restore();
-    const h = Math.max(alto + RELLENO * 2, altoMin);
-    ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,.09)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6;
-    caja(ctx, x, y, w, h, 24, C.papel);
-    ctx.restore();
-    dibujar(ctx, x + RELLENO, y + RELLENO, w - RELLENO * 2);
-    return h;
+  // flecha hacia arriba o hacia abajo
+  function flecha(ctx, x, y, sube, color) {
+    const d = sube ? -1 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 8 * d); ctx.lineTo(x + 20, y - 8 * d); ctx.lineTo(x + 10, y + 8 * d);
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill();
   }
 
   // solo mide, sin pintar
-  function medir(ctx, x, y, w, dibujar) {
+  function medir(ctx, dibujar) {
     ctx.save(); ctx.globalAlpha = 0;
-    const alto = dibujar(ctx, x + RELLENO, y + RELLENO, w - RELLENO * 2);
+    const alto = dibujar(ctx);
     ctx.restore();
-    return alto + RELLENO * 2;
-  }
-
-  function titulo(ctx, emoji, s, x, y, sub) {
-    texto(ctx, emoji, x, y + 30, f("400", 30), C.tinta);
-    texto(ctx, s, x + 44, y + 30, f("800", 32), C.tinta);
-    if (sub) texto(ctx, sub, x + 44, y + 58, f("400", 22), C.suave);
-    return y + (sub ? 78 : 54);
+    return alto;
   }
 
   /* ----------------------------------------------------------- piezas --- */
 
-  // la cabecera roja con las rayas del Sevilla, y el ganador a la derecha
-  function cabecera(ctx, j, fecha, dia) {
-    const H = 250;
-    const g = ctx.createLinearGradient(0, 0, ANCHO, H);
-    g.addColorStop(0, C.rojo); g.addColorStop(1, C.rojoOsc);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, ANCHO, H);
+  // el once sobre el campo, como en la web: los delanteros arriba
+  function campo(ctx, x, y, w, h, once, jugador) {
     ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, ANCHO, H); ctx.clip();
-    ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 34;
-    for (let x = -H; x < ANCHO + H; x += 96) {
-      ctx.beginPath(); ctx.moveTo(x, H + 20); ctx.lineTo(x + H + 20, -20); ctx.stroke();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i % 2 ? C.rojo : C.raya;
+      ctx.fillRect(x, y + h / 8 * i, w, h / 8 + 1);
     }
+    ctx.strokeStyle = "rgba(255,255,255,.42)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x + w / 2, y, 100, 0, Math.PI); ctx.stroke();
+    ctx.strokeRect(x + w * .21, y + h * .81, w * .58, h * .19 + 4);
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 6;
+    ctx.strokeRect(x, y, w, h);
     ctx.restore();
 
-    circulo(ctx, MARGEN + 24, 52, 24, C.papel);
-    texto(ctx, "SFC", MARGEN + 24, 59, f("800", 17), C.rojo, "center");
-    texto(ctx, "FAMILIA ROJIBLANCA", MARGEN + 62, 61, f("800", 24), C.papel);
-    ctx.globalAlpha = .8;
-    texto(ctx, "· Concurso de alineaciones", MARGEN + 62 + ancho(ctx, "FAMILIA ROJIBLANCA", f("800", 24)) + 12, 61, f("400", 22), C.papel);
-    ctx.globalAlpha = 1;
+    const js = once.map(id => jugador(id) || { nombre: `#${id}`, dorsal: null, posicion: "MED" });
+    const de = p => js.filter(j => (["DEL", "DEF", "POR"].includes(j.posicion) ? j.posicion : "MED") === p);
+    const lineas = ["DEL", "MED", "DEF", "POR"].map(de).filter(l => l.length);
+    const alto = (h - 24) / lineas.length, cam = 82;
+    lineas.forEach((linea, i) => {
+      const paso = Math.min(156, (w - 20) / linea.length);
+      const cy = y + 12 + alto * i + (alto - 112) / 2;
+      linea.forEach((j, k) => {
+        const cx = x + w / 2 + paso * (k - (linea.length - 1) / 2);
+        camiseta(ctx, cx - cam / 2, cy, cam, j.dorsal, j.posicion);
+        let px = 31;
+        while (px > 26 && ancho(ctx, j.nombre, t(px)) > paso - 6) px--;
+        texto(ctx, recortar(ctx, j.nombre, t(px), paso - 6), cx, cy + 104, t(px), C.papel, "center");
+      });
+    });
+  }
 
-    const anchoIzq = ANCHO / 2 + 40;
-    texto(ctx, `JORNADA ${j.numero}`, MARGEN, 158, f("900", 82), C.papel);
-    const partido = j.en_casa ? `Sevilla – ${j.rival}` : `${j.rival} – Sevilla`;
-    texto(ctx, recortar(ctx, partido, f("700", 36), anchoIzq - MARGEN), MARGEN, 202, f("700", 36), C.papel);
-    ctx.globalAlpha = .8;
-    texto(ctx, fecha, MARGEN, 234, f("400", 24), C.papel);
-    ctx.globalAlpha = 1;
+  // el escenario rojo: el partido y quién gana a la izquierda, el campo a la derecha
+  function escenario(ctx, j, fecha, dia, once, jugador) {
+    const H = 640, xCampo = 716, w = xCampo - MARGEN - 48;
+    ctx.fillStyle = C.rojo; ctx.fillRect(0, 0, ANCHO, H);
+    const luz = ctx.createRadialGradient(ANCHO / 2, 0, 0, ANCHO / 2, 0, ANCHO * .62);
+    luz.addColorStop(0, C.luz); luz.addColorStop(1, "rgba(217,36,64,0)");
+    ctx.fillStyle = luz; ctx.fillRect(0, 0, ANCHO, H);
+    campo(ctx, xCampo, MARGEN, ANCHO - MARGEN - xCampo, H - MARGEN * 2, once, jugador);
 
-    // el ganador, en una tarjeta blanca a la derecha
-    const mejor = dia[0];
-    const ganadores = dia.filter(d => d.puntos === mejor.puntos && d.participo);
-    const cx = anchoIzq + 40, cw = ANCHO - MARGEN - cx, cy = 96, ch = 124;
-    ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = 20; ctx.shadowOffsetY = 6;
-    caja(ctx, cx, cy, cw, ch, 20, C.papel);
-    ctx.restore();
-    texto(ctx, "🏆", cx + 22, cy + 82, f("400", 54), C.tinta);
-    const tx = cx + 100;
-    if (!ganadores.length || !mejor.puntos) {
-      texto(ctx, "JORNADA EN BLANCO", tx, cy + 34, f("800", 18), C.rojo);
-      texto(ctx, "Nadie pasó de cinco", tx, cy + 72, f("800", 34), C.tinta);
-      texto(ctx, "La próxima será.", tx, cy + 104, f("400", 22), C.suave);
-    } else {
-      const nombres = ganadores.map(x => x.nombre);
-      const rotulo = nombres.length === 1 ? nombres[0]
-                   : nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1];
-      texto(ctx, nombres.length === 1 ? "GANADOR DE LA JORNADA" : "GANADORES DE LA JORNADA", tx, cy + 34, f("800", 18), C.rojo);
-      texto(ctx, recortar(ctx, rotulo, f("800", 36), cw - 100 - 22), tx, cy + 72, f("800", 36), C.tinta);
-      const pleno = mejor.aciertos === 11;
-      texto(ctx, `${mejor.aciertos} de 11 aciertos · ${mejor.puntos} puntos${pleno ? " · ¡PLENO!" : ""}`,
-            tx, cy + 104, f("600", 22), pleno ? C.verde : C.suave);
+    // de arriba abajo: de qué jornada va esto…
+    texto(ctx, "Familia Rojiblanca", MARGEN, 86, t(42), C.papel);
+    texto(ctx, `Jornada ${j.numero}`, MARGEN + w, 86, t(42), C.papel, "right");
+    const partido = encajar(ctx, j.en_casa ? `Sevilla – ${j.rival}` : `${j.rival} – Sevilla`, [64, 56, 48], w, 1);
+    texto(ctx, partido.lineas[0], MARGEN, 162, t(partido.px), C.papel);
+    texto(ctx, recortar(ctx, fecha, f(500, 28), w), MARGEN, 202, f(500, 28), C.papel);
+
+    // …y, pegado abajo, quién la gana
+    const ganan = dia.filter(d => d.puesto === 1 && d.puntos > 0);
+    const nombres = ganan.map(g => g.nombre), suelo = H - MARGEN;
+    if (!ganan.length) {
+      texto(ctx, "Nadie puntúa", MARGEN, suelo - 46, t(132), C.papel);
+      texto(ctx, "La próxima será.", MARGEN, suelo, f(500, 30), C.papel);
+      return H;
     }
+    const cifra = String(ganan[0].puntos), xDet = MARGEN + ancho(ctx, cifra, t(190)) + 22;
+    texto(ctx, cifra, MARGEN, suelo, t(190), C.albero);
+    texto(ctx, `punto${ganan[0].puntos === 1 ? "" : "s"} con`, xDet, suelo - 40, f(600, 32), C.papel);
+    texto(ctx, `${ganan[0].aciertos} aciertos${ganan[0].aciertos === 11 ? ", ¡pleno!" : ""}`, xDet, suelo, f(600, 32), C.papel);
+
+    // con más de tres ganadores el titular los cuenta y los nombres van debajo
+    let y = suelo - 168;
+    if (nombres.length > 3) {
+      envolver(ctx, enumerar(nombres), f(600, 32), w).reverse()
+        .forEach(l => { texto(ctx, l, MARGEN, y, f(600, 32), C.papel); y -= 40; });
+      y -= 10;
+    }
+    const titular = nombres.length > 3
+      ? encajar(ctx, `Empate entre ${nombres.length}`, [116, 100, 88], w, 1)
+      : encajar(ctx, `${enumerar(nombres)} gana${nombres.length > 1 ? "n" : ""}`, [112, 100, 88, 76, 64], w, 2);
+    titular.lineas.slice().reverse().forEach(l => { texto(ctx, l, MARGEN, y, t(titular.px), C.papel); y -= titular.px * .88; });
     return H;
   }
 
-  // la barra de 11 casillas: verdes las acertadas, rojas las falladas
-  function barra(ctx, x, y, w, aciertos) {
-    const hueco = 4, n = 11;
-    const cw = (w - hueco * (n - 1)) / n;
-    for (let i = 0; i < n; i++) {
-      caja(ctx, x + i * (cw + hueco), y, cw, 14, 4, i < aciertos ? C.verde : C.rojoClaro);
-    }
-  }
+  // una raya fina, para separar filas
+  function raya(ctx, x, y, w) { ctx.fillStyle = C.borde; ctx.fillRect(x, y, w, 2); }
 
-  // columna izquierda
-  const clasificacionDia = (dia, once, nombre) => (ctx, x, y0, w) => {
-    let yy = titulo(ctx, "📊", "Clasificación de la jornada", x, y0);
-    yy += 6;
-    const xN = x + 58, anchoPuntos = 120;
-    dia.forEach((fila, i) => {
-      if (i) { ctx.fillStyle = C.borde; ctx.fillRect(x, yy, w, 2); }
-      yy += 16;
-      medalla(ctx, x + 22, yy + 22, fila.puesto, fila.participo);
-      texto(ctx, recortar(ctx, fila.nombre, f("800", 32), w - 58 - anchoPuntos),
-            xN, yy + 33, f("800", 32), fila.participo ? C.tinta : C.suave);
-      texto(ctx, String(fila.puntos), x + w, yy + 36, f("900", 44), fila.puntos ? C.rojo : C.suave, "right");
-
+  // columna izquierda: el día
+  const clasificacionDia = (dia, once, jugador, x, y0, w) => ctx => {
+    const xN = x + SANGRIA, wN = w - SANGRIA - 120;
+    texto(ctx, "Clasificación del día", x, y0 + 44, t(58), C.tinta);
+    let y = y0 + 72;
+    dia.forEach(fila => {
+      const gana = fila.puesto === 1 && fila.puntos > 0;
+      raya(ctx, x, y, w);
+      texto(ctx, String(fila.puesto), x, y + 46, t(46), C.suave);
+      const nom = recortar(ctx, fila.nombre, f(700, 34), wN - 160);
+      texto(ctx, nom, xN, y + 42, f(700, 34), fila.participo ? C.tinta : C.suave);
+      texto(ctx, String(fila.puntos), x + w, y + 64, t(66), gana ? C.rojo : fila.puntos ? C.tinta : C.suave, "right");
       if (!fila.participo) {
-        texto(ctx, "😴 No envió alineación", xN, yy + 66, f("400", 23, "italic"), C.suave);
-        yy += 82;
+        texto(ctx, "No participó", xN, y + 78, f(500, 27), C.suave);
+        y += 98;
         return;
       }
-      yy += 50;
-      barra(ctx, xN, yy, w - 58 - anchoPuntos, fila.aciertos);
-      texto(ctx, `${fila.aciertos} de 11`, x + w, yy + 14, f("700", 21), C.suave, "right");
-      yy += 22;
-
-      const fallos = (fila.picks || []).filter(id => !once.includes(id)).map(nombre);
-      const lineas = fallos.length
-        ? envolver(ctx, "✕  " + fallos.join("  ·  "), f("600", 23), w - 58).map(s => ({ s, c: C.rojoOsc, fu: f("600", 23) }))
-        : [{ s: "✓  Los once, ¡pleno!", c: C.verde, fu: f("700", 23) }];
-      lineas.forEach(l => { yy += 28; texto(ctx, l.s, xN, yy, l.fu, l.c); });
-      yy += 16;
-    });
-    return yy - y0;
-  };
-
-  // columna derecha
-  const clasificacionGeneral = (general, hoyDe, jornadasJugadas, altoFila = 70) => (ctx, x, y0, w) => {
-    const antes = puestos(general.map(t => ({ id: t.participante_id, puntos: t.puntos - hoyDe(t.participante_id) }))
-                            .sort((a, b) => b.puntos - a.puntos));
-    const puestoAntes = id => (antes.find(a => a.id === id) || {}).puesto;
-    const hayAntes = jornadasJugadas > 1;
-
-    let yy = titulo(ctx, "🏁", "Clasificación general", x, y0,
-                    `Después de ${jornadasJugadas} ${jornadasJugadas === 1 ? "jornada" : "jornadas"}`);
-    yy += 6;
-    general.forEach((t, i) => {
-      const alto = altoFila;
-      if (t.puesto === 1) caja(ctx, x - 14, yy + 5, w + 28, alto - 10, 14, C.rojoClaro);
-      else if (i) { ctx.fillStyle = C.borde; ctx.fillRect(x, yy, w, 2); }
-      const cy = yy + alto / 2;
-      medalla(ctx, x + 22, cy, t.puesto);
-      texto(ctx, recortar(ctx, t.nombre, f("800", 32), w - 58 - 290), x + 58, cy + 11, f("800", 32), C.tinta);
-
-      if (hayAntes) {
-        const pa = puestoAntes(t.participante_id);
-        const mov = pa == null || pa === t.puesto ? { s: "＝", c: C.suave }
-                  : pa > t.puesto ? { s: `▲${pa - t.puesto}`, c: C.verde }
-                                  : { s: `▼${t.puesto - pa}`, c: C.rojo };
-        texto(ctx, mov.s, x + w - 215, cy + 9, f("800", 24), mov.c, "right");
+      texto(ctx, `${fila.aciertos} acierto${fila.aciertos === 1 ? "" : "s"}`,
+            xN + ancho(ctx, nom, f(700, 34)) + 14, y + 42, f(500, 27), C.suave);
+      // once casillas: rojas las acertadas
+      for (let i = 0, c = (wN - 40) / 11; i < 11; i++) {
+        caja(ctx, xN + i * (c + 4), y + 55, c, 13, 3, i < fila.aciertos ? C.rojo : C.borde);
       }
-      const hoy = hoyDe(t.participante_id);
-      const chip = `+${hoy}`;
-      const cw = ancho(ctx, chip, f("800", 22)) + 24;
-      caja(ctx, x + w - 110 - cw, cy - 18, cw, 36, 18, hoy ? C.verdeClaro : C.fondo);
-      texto(ctx, chip, x + w - 110 - cw / 2, cy + 8, f("800", 22), hoy ? C.verde : C.suave, "center");
-      texto(ctx, String(t.puntos), x + w, cy + 14, f("900", 40), C.tinta, "right");
-      yy += alto;
+      y += 79;
+
+      const fallos = (fila.picks || []).filter(id => !once.includes(id));
+      if (!fallos.length) {
+        const wP = ancho(ctx, "Pleno: los once", f(700, 26)) + 28;
+        caja(ctx, xN, y, wP, 38, 19, C.albero);
+        texto(ctx, "Pleno: los once", xN + 14, y + 28, f(700, 26), C.tinta);
+      }
+      let xF = xN;
+      fallos.forEach(id => {
+        const j = jugador(id) || { nombre: `#${id}`, dorsal: null };
+        const nom = recortar(ctx, j.nombre, f(600, 27), w - SANGRIA - 52);
+        const wF = 50 + ancho(ctx, nom, f(600, 27));
+        if (xF > xN && xF + wF > x + w) { xF = xN; y += 44; }
+        camiseta(ctx, xF, y, 42, j.dorsal, j.posicion, C.suave);
+        texto(ctx, nom, xF + 50, y + 28, f(600, 27), C.suave);
+        ctx.fillStyle = C.rojo; ctx.fillRect(xF + 50, y + 19, wF - 50, 2);
+        xF += wF + 24;
+      });
+      y += 49;
     });
-    return yy - y0;
+    return y - y0;
   };
 
-  // abajo: el once sobre el campo, en horizontal (portero a la izquierda)
-  const campo = (once, jugador) => (ctx, x, y0, w) => {
-    let yy = titulo(ctx, "⚽", "Once inicial del Sevilla", x, y0);
-    yy += 8;
-    const H = 330;
-    ctx.save();
-    caja(ctx, x, yy, w, H, 20, C.cesped1);
-    ctx.clip();
-    for (let i = 0; i < w / 90 + 1; i++) {
-      ctx.fillStyle = i % 2 ? C.cesped2 : C.cesped1;
-      ctx.fillRect(x + i * 90, yy, 90, H);
-    }
-    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 3;
-    ctx.strokeRect(x + 16, yy + 16, w - 32, H - 32);
-    ctx.beginPath(); ctx.moveTo(x + w / 2, yy + 16); ctx.lineTo(x + w / 2, yy + H - 16); ctx.stroke();
-    circulo(ctx, x + w / 2, yy + H / 2, 48, null, "rgba(255,255,255,.35)", 3);
-    ctx.strokeRect(x + 16, yy + H / 2 - 90, 90, 180);
-    ctx.strokeRect(x + w - 106, yy + H / 2 - 90, 90, 180);
-    ctx.restore();
+  // columna derecha: la general. 'alto' es lo que mide cada fila
+  const clasificacionGeneral = (general, hoyDe, jugadas, alto, x, y0, w) => ctx => {
+    const antes = puestos(general.map(g => ({ id: g.participante_id, puntos: g.puntos - hoyDe(g.participante_id) }))
+                            .sort((a, b) => b.puntos - a.puntos));
+    const maximo = Math.max(1, ...general.map(g => g.puntos));
+    const xN = x + SANGRIA, wN = w - SANGRIA - 140;
 
-    const grupos = { POR: [], DEF: [], MED: [], DEL: [] };
-    once.forEach(id => {
-      const jg = jugador(id) || { nombre: `#${id}`, dorsal: null, posicion: "MED" };
-      (grupos[jg.posicion] || grupos.MED).push(jg);
+    texto(ctx, "General", x, y0 + 44, t(58), C.tinta);
+    texto(ctx, `${jugadas} de 38 jornadas`, x + w, y0 + 44, f(500, 27), C.suave, "right");
+    let y = y0 + 72;
+    general.forEach(g => {
+      const lider = g.puesto === 1, aire = (alto - 104) / 2;
+      raya(ctx, x, y, w);
+      const yy = y + aire;
+      texto(ctx, String(g.puesto), x, yy + 44, t(46), lider ? C.rojo : C.suave);
+      texto(ctx, recortar(ctx, g.nombre, f(700, 34), wN), xN, yy + 40, f(700, 34), C.tinta);
+      texto(ctx, String(g.puntos), x + w, yy + 72, t(66), lider ? C.rojo : C.tinta, "right");
+      caja(ctx, xN, yy + 55, wN, 13, 3, C.borde);
+      if (g.puntos) caja(ctx, xN, yy + 55, Math.max(8, wN * g.puntos / maximo), 13, 3, lider ? C.rojo : C.suave);
+
+      const hoy = `+${hoyDe(g.participante_id)}`;
+      texto(ctx, hoy, xN, yy + 99, f(700, 27), hoyDe(g.participante_id) ? C.tinta : C.suave);
+      if (jugadas > 1) {
+        const dif = antes.find(a => a.id === g.participante_id).puesto - g.puesto;
+        let xM = xN + ancho(ctx, hoy, f(700, 27)) + 22;
+        const color = dif > 0 ? C.verde : dif < 0 ? C.rojo : C.suave;
+        if (dif) { flecha(ctx, xM, yy + 90, dif > 0, color); xM += 28; }
+        texto(ctx, dif > 0 ? `sube ${dif}` : dif < 0 ? `baja ${-dif}` : "igual", xM, yy + 99, f(600, 27), color);
+      }
+      y += alto;
     });
-    const columnas = ["POR", "DEF", "MED", "DEL"].map(k => grupos[k]).filter(g => g.length);
-    const pasoX = (w - 120) / columnas.length;
-    columnas.forEach((col, i) => {
-      const cx = x + 60 + pasoX * i + pasoX / 2;
-      const pasoY = Math.min(78, (H - 30) / col.length);
-      const y1 = yy + H / 2 - pasoY * (col.length - 1) / 2;
-      col.forEach((jg, k) => {
-        const cy = y1 + pasoY * k;
-        ctx.save();
-        ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
-        circulo(ctx, cx - 60, cy, 24, C.papel);
-        ctx.restore();
-        circulo(ctx, cx - 60, cy, 24, null, C.rojo, 3);
-        texto(ctx, jg.dorsal == null ? "·" : String(jg.dorsal), cx - 60, cy + 8, f("800", 21), C.rojo, "center");
-        ctx.save();
-        ctx.shadowColor = "rgba(0,0,0,.7)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
-        texto(ctx, recortar(ctx, jg.nombre, f("700", 24), pasoX - 100), cx - 28, cy + 9, f("700", 24), C.papel);
-        ctx.restore();
-      });
-    });
-    return yy + H - y0;
+    return y - y0;
   };
 
   /* ------------------------------------------------------------- imagen --- */
@@ -323,7 +318,6 @@ const RESUMEN = (function () {
        filas           las de api_jornada: nombre, participo, picks, aciertos, puntos
        general         la tabla de api_general: puesto, nombre, puntos, participante_id
        jornadasJugadas cuántas jornadas van puntuadas
-       nombre          id de jugador -> nombre
        jugador         id de jugador -> { nombre, dorsal, posicion }
        fecha           el día y la hora ya escritos
 
@@ -331,10 +325,11 @@ const RESUMEN = (function () {
      esperas: así lo puede usar también el robot que manda el correo de
      resultados (robot/resumen_imagen.py), que abre esta misma función en un
      Chrome sin ventana y se lleva el PNG. Es la misma imagen que la de
-     WhatsApp porque es el mismo código. imagen() es lo que usa la web: el
-     mismo lienzo convertido en fichero. */
+     WhatsApp porque es el mismo código. Quien quiera la letra de la web tiene
+     que esperar antes a letra(). imagen() es lo que usa la web: esa espera y
+     el mismo lienzo convertido en fichero. */
   function lienzo(datos) {
-    const { jornada: j, filas, general, nombre, jugador, fecha, jornadasJugadas } = datos;
+    const { jornada: j, filas, general, jugador, fecha, jornadasJugadas = 0 } = datos;
     const once = j.once_oficial || [];
     const dia = puestos(filas.slice().sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre)));
     const hoyDe = id => (filas.find(x => x.participante_id === id) || {}).puntos || 0;
@@ -343,39 +338,32 @@ const RESUMEN = (function () {
     const borrador = document.createElement("canvas");
     borrador.width = ANCHO; borrador.height = 5000;
     const ctx = borrador.getContext("2d");
-    ctx.fillStyle = C.fondo; ctx.fillRect(0, 0, ANCHO, 5000);
+    ctx.fillStyle = C.papel; ctx.fillRect(0, 0, ANCHO, 5000);
 
-    let y = cabecera(ctx, j, fecha, dia) + 28;
+    let y = escenario(ctx, j, fecha, dia, once, jugador) + 36;
 
-    // las dos columnas, a la misma altura
-    const wCol = (ANCHO - MARGEN * 2 - HUECO) / 2;
-    const izq = clasificacionDia(dia, once, nombre);
-    let der = clasificacionGeneral(general, hoyDe, jornadasJugadas || 0);
-    const altoIzq = medir(ctx, MARGEN, y, wCol, izq);
-    const altoDer = medir(ctx, MARGEN + wCol + HUECO, y, wCol, der);
-    // la general suele ser más corta: sus filas se estiran (hasta un tope)
-    // para que las dos columnas acaben a la misma altura sin dejar hueco
-    if (altoDer < altoIzq && general.length) {
-      const extra = Math.min(44, (altoIzq - altoDer) / general.length);
-      der = clasificacionGeneral(general, hoyDe, jornadasJugadas || 0, 70 + extra);
-    }
-    const alto = Math.max(altoIzq, altoDer);
-    tarjeta(ctx, MARGEN, y, wCol, izq, alto);
-    tarjeta(ctx, MARGEN + wCol + HUECO, y, wCol, der, alto);
-    y += alto + 28;
+    // las dos columnas acaban a la vez: las filas de la general se reparten el
+    // alto de la del día, y si no caben manda la general
+    const w = (ANCHO - MARGEN * 2 - HUECO) / 2;
+    const izq = clasificacionDia(dia, once, jugador, MARGEN, y, w);
+    const altoIzq = medir(ctx, izq);
+    const altoFila = Math.max(108, Math.min(190, (altoIzq - 72) / Math.max(1, general.length)));
+    izq(ctx);
+    const altoDer = clasificacionGeneral(general, hoyDe, jornadasJugadas, altoFila, MARGEN + w + HUECO, y, w)(ctx);
+    y += Math.max(altoIzq, altoDer);
 
-    y += tarjeta(ctx, MARGEN, y, ANCHO - MARGEN * 2, campo(once, jugador)) + 30;
-
-    texto(ctx, "jmn88.github.io/familia-rojiblanca", ANCHO / 2, y + 20, f("400", 22), C.suave, "center");
-    y += 20 + 40;
+    raya(ctx, MARGEN, y, w); raya(ctx, MARGEN + w + HUECO, y, w);
+    texto(ctx, "jmn88.github.io/familia-rojiblanca", ANCHO / 2, y + 44, f(500, 26), C.suave, "center");
+    y += 68;
 
     const final = document.createElement("canvas");
     final.width = ANCHO; final.height = Math.ceil(y);
-    final.getContext("2d").drawImage(borrador, 0, 0, ANCHO, y, 0, 0, ANCHO, y);
+    final.getContext("2d").drawImage(borrador, 0, 0);
     return final;
   }
 
   async function imagen(datos) {
+    await letra();
     const final = lienzo(datos);
     return new Promise((listo, fallo) =>
       final.toBlob(b => b ? listo(b) : fallo(new Error("No se ha podido generar la imagen.")), "image/png"));
@@ -403,5 +391,5 @@ const RESUMEN = (function () {
     return "descargado";
   }
 
-  return { lienzo, imagen, compartir };
+  return { lienzo, imagen, compartir, letra };
 })();

@@ -24,7 +24,7 @@
 #
 # La imagen la dibuja el propio app/resumen.js de la web, abierto en el Chrome
 # sin ventana que traen las maquinas de GitHub (robot/resumen_imagen.py), en
-# JPEG a 900 px (~100 KB; el PNG de la web pesa 700). Va A LA VISTA dentro del
+# JPEG a 900 px (~100 KB; el PNG de la web pesa 900). Va A LA VISTA dentro del
 # correo, no como adjunto: como Brevo no admite imagenes incrustadas por su
 # API y Gmail no ensena las que van metidas en el HTML, se sube a la rama
 # «resumenes» de este mismo repositorio (una carpeta publica, sin tocar main)
@@ -137,11 +137,11 @@ jobs:
         if: steps.pendientes.outputs.hay != '0'
         run: |
           set -uo pipefail
-          # Las fuentes de la imagen: Roboto (la de la web en Android) y los
-          # emojis a color. Sin ellas Chrome pintaria cuadrados en las medallas.
-          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-roboto fonts-noto-color-emoji || true
+          # La letra de la imagen es la de la web y viene de Google Fonts.
+          # Roboto es el repuesto, por si Google no contesta.
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends fonts-roboto || true
           # JPEG a 900 px y calidad 0,75: unos 100 KB, que para un correo es lo
-          # suyo (el PNG entero de la web pesa 700).
+          # suyo (el PNG entero de la web pesa 900).
           if python3 robot/resumen_imagen.py resumen.jpg --formato jpeg --calidad 0.75 --ancho 900 < pendientes.json; then
             echo "Imagen dibujada: $(stat -c %s resumen.jpg) bytes"
           else
