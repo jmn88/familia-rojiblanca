@@ -132,6 +132,10 @@ navegador.
 - **Identidad**: tu nombre (se toca en una lista) + PIN de 4 dígitos. El primer inicio
   de sesión fija el PIN de esa persona. El administrador tiene contraseña propia
   y la primera que se escribe queda fijada. **Único administrador: Jesús.**
+- **La web se queda en la dirección de github.io** (21 de diciembre de 2026). El
+  usuario preguntó por una más fácil de recordar, porque la gente se olvida de la
+  web; no quiere pagar un dominio, y los atajos gratis (tinyurl y parecidos)
+  tampoco le convencieron. No lo vuelvas a proponer si no lo pide.
 
 ### El diseño (diciembre de 2026)
 - **Rediseño entero a petición del usuario**: la web de tarjetas blancas sobre gris
