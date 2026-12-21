@@ -4,23 +4,23 @@
    La web de verdad (index.html) usa app/api.js y la base de datos real. */
 
 const API = (function () {
-  const CLAVE = "fr_demo_v9";   // al cambiar los datos de ejemplo se sube el número
+  const CLAVE = "fr_demo_v10";   // al cambiar los datos de ejemplo se sube el número
   const dia = 864e5;
 
   const NOMBRES = ["Andrii", "Chiquitín", "Javi", "Jesús", "Tio P", "Tito"];
   const PLANTILLA = [
-    [1, "Odysseas", "POR"], [13, "Fran González", "POR"], [12, "Sangante", "DEF"],
-    [2, "Iglesias", "DEF"], [3, "Julio Díaz", "DEF"], [4, "Kike Salas", "DEF"],
-    [5, "A. Castrín", "DEF"], [23, "Marcao", "DEF"], [22, "Carmona", "DEF"], [17, "Suazo", "DEF"],
-    [6, "Agoumé", "MED"], [10, "Peque", "MED"], [18, "Guridi", "MED"], [26, "Manuel Ángel", "MED"],
-    [28, "Manu Bueno", "MED"], [30, "M. Sierra", "MED"], [27, "Nico Guillén", "MED"],
-    [7, "Alfon", "DEL"], [11, "Vargas", "DEL"], [21, "Ejuke", "DEL"],
-    [16, "Isaac Romero", "DEL"], [9, "Robbie Ure", "DEL"], [19, "Oso", "DEL"]
+    [1, "Odysseas", "POR"], [13, "Fran González", "POR"], [12, "Sangante", "DEF", "DFC", "LD"],
+    [2, "Iglesias", "DEF", "LD", "DFC"], [3, "Julio Díaz", "DEF", "LI"], [4, "Kike Salas", "DEF", "DFC", "LI"],
+    [5, "A. Castrín", "DEF", "DFC"], [23, "Marcao", "DEF", "DFC"], [22, "Carmona", "DEF", "LD", "DFC"], [17, "Suazo", "DEF", "LI", "EI"],
+    [6, "Agoumé", "MED", "MC"], [10, "Peque", "MED", "MP", "MC"], [18, "Guridi", "MED", "MC", "MP"], [26, "Manuel Ángel", "MED"],
+    [28, "Manu Bueno", "MED", "MC"], [30, "M. Sierra", "MED", "ED", "EI"], [27, "Nico Guillén", "MED", "MC"],
+    [7, "Alfon", "DEL", "EI", "ED"], [11, "Vargas", "DEL", "ED", "EI"], [21, "Ejuke", "DEL", "EI", "ED"],
+    [16, "Isaac Romero", "DEL", "DC", "MP"], [9, "Robbie Ure", "DEL", "DC"], [19, "Oso", "DEL", "EI", "LI"]
   ];
 
   function semilla() {
-    const jugadores = PLANTILLA.map(([dorsal, nombre, posicion], i) =>
-      ({ id: i + 1, dorsal, nombre, posicion, activo: true }));
+    const jugadores = PLANTILLA.map(([dorsal, nombre, posicion, pos1 = null, pos2 = null], i) =>
+      ({ id: i + 1, dorsal, nombre, posicion, pos1, pos2, activo: true }));
     // en la demo el correo ni se guarda: solo la pista, que es lo único que la
     // web de verdad puede llegar a ver
     const participantes = NOMBRES.map((nombre, i) =>
@@ -386,10 +386,13 @@ const API = (function () {
       return ok();
     },
 
-    api_admin_jugador: ({ p_token, p_id, p_dorsal, p_nombre, p_posicion, p_activo }) => {
+    api_admin_jugador: ({ p_token, p_id, p_dorsal, p_nombre, p_posicion, p_activo, p_pos1 = null, p_pos2 = null }) => {
       if (!sesion(p_token)?.es_admin) return mal("No autorizado");
       if (!p_nombre?.trim()) return mal("Falta el nombre");
-      const datos = { dorsal: p_dorsal, nombre: p_nombre.trim(), posicion: p_posicion, activo: p_activo !== false };
+      // igual que en SQL: la secundaria sola pasa a preferida, y el portero no tiene
+      const sitios = p_posicion === "POR" ? [] : [...new Set([p_pos1, p_pos2].filter(Boolean))];
+      const datos = { dorsal: p_dorsal, nombre: p_nombre.trim(), posicion: p_posicion,
+        pos1: sitios[0] || null, pos2: sitios[1] || null, activo: p_activo !== false };
       let id = p_id;
       if (p_id) Object.assign(db.jugadores.find(x => x.id === p_id), datos);
       else {

@@ -152,7 +152,7 @@ const RESUMEN = (function () {
 
   /* ----------------------------------------------------------- piezas --- */
 
-  // el once sobre el campo, como en la web: los delanteros arriba
+  // el once sobre el campo, colocado igual que en la web (campo.js)
   function campo(ctx, x, y, w, h, once, jugador) {
     ctx.save();
     ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
@@ -160,26 +160,29 @@ const RESUMEN = (function () {
       ctx.fillStyle = i % 2 ? C.rojo : C.raya;
       ctx.fillRect(x, y + h / 8 * i, w, h / 8 + 1);
     }
+    // el círculo, por encima del primer nombre: si lo cruza, parece tachado
     ctx.strokeStyle = "rgba(255,255,255,.42)"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(x + w / 2, y, 100, 0, Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + w / 2, y, 72, 0, Math.PI); ctx.stroke();
     ctx.strokeRect(x + w * .21, y + h * .81, w * .58, h * .19 + 4);
     ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 6;
     ctx.strokeRect(x, y, w, h);
     ctx.restore();
 
     const js = once.map(id => jugador(id) || { nombre: `#${id}`, dorsal: null, posicion: "MED" });
-    const de = p => js.filter(j => (["DEL", "DEF", "POR"].includes(j.posicion) ? j.posicion : "MED") === p);
-    const lineas = ["DEL", "MED", "DEF", "POR"].map(de).filter(l => l.length);
-    const alto = (h - 24) / lineas.length, cam = 82;
-    lineas.forEach((linea, i) => {
-      const paso = Math.min(156, (w - 20) / linea.length);
-      const cy = y + 12 + alto * i + (alto - 112) / 2;
-      linea.forEach((j, k) => {
-        const cx = x + w / 2 + paso * (k - (linea.length - 1) / 2);
+    const filas = CAMPO.colocar(js);
+    // con muchas filas la camiseta encoge, para que el nombre no pise la de abajo
+    const alto = (h - 24) / filas.length;
+    const cam = Math.min(82, (alto - 34) / .926), pie = cam * .926 + 28;
+    filas.forEach((fila, i) => {
+      const cy = y + 12 + alto * i + (alto - pie - 8) / 2;
+      fila.forEach(({ j, x: donde }, k) => {
+        const cx = x + w * donde;
+        // lo que puede ocupar el nombre: hasta el de al lado
+        const paso = Math.min(156, ...[fila[k - 1], fila[k + 1]].filter(Boolean).map(o => Math.abs(o.x - donde) * w));
         camiseta(ctx, cx - cam / 2, cy, cam, j.dorsal, j.posicion);
         let px = 31;
         while (px > 26 && ancho(ctx, j.nombre, t(px)) > paso - 6) px--;
-        texto(ctx, recortar(ctx, j.nombre, t(px), paso - 6), cx, cy + 104, t(px), C.papel, "center");
+        texto(ctx, recortar(ctx, j.nombre, t(px), paso - 6), cx, cy + pie, t(px), C.papel, "center");
       });
     });
   }
@@ -318,7 +321,7 @@ const RESUMEN = (function () {
        filas           las de api_jornada: nombre, participo, picks, aciertos, puntos
        general         la tabla de api_general: puesto, nombre, puntos, participante_id
        jornadasJugadas cuántas jornadas van puntuadas
-       jugador         id de jugador -> { nombre, dorsal, posicion }
+       jugador         id de jugador -> { nombre, dorsal, posicion, pos1, pos2 }
        fecha           el día y la hora ya escritos
 
      lienzo() devuelve el <canvas> ya pintado, y lo hace de un tirón, sin

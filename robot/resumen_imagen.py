@@ -41,6 +41,7 @@ import tempfile
 from avisos import DIAS, MESES, momento
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+CAMPO_JS = os.path.join(AQUI, "..", "app", "campo.js")      # donde va cada jugador
 RESUMEN_JS = os.path.join(AQUI, "..", "app", "resumen.js")
 
 # Chrome, con el nombre que tenga en cada sitio. En GitHub (ubuntu-latest)
@@ -55,6 +56,7 @@ PAGINA = """<!doctype html>
 <meta charset="utf-8">
 <title>resumen</title>
 %(letra)s
+<script src="%(campo_js)s"></script>
 <script src="%(resumen_js)s"></script>
 <body>
 <script>
@@ -139,6 +141,7 @@ def pintar(datos, destino, formato, calidad, ancho, letra):
     j = datos["jornada"]
     pagina = PAGINA % {
         "letra": letra,
+        "campo_js": como_url(CAMPO_JS),
         "resumen_js": como_url(RESUMEN_JS),
         "datos": json.dumps({
             "jornada": j,

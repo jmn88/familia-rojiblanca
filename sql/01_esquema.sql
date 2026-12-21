@@ -34,6 +34,14 @@ create table if not exists jugadores (
   activo   boolean not null default true
 );
 
+-- El sitio concreto en el campo: el preferido (pos1) y otro donde tambien juega
+-- (pos2). Solo sirven para dibujar; a null, se coloca segun su 'posicion'.
+-- Que sitio es cada sigla lo dice app/campo.js.
+alter table jugadores add column if not exists pos1 text
+  check (pos1 in ('LI','DFC','LD','MC','EI','MP','ED','DC'));
+alter table jugadores add column if not exists pos2 text
+  check (pos2 in ('LI','DFC','LD','MC','EI','MP','ED','DC'));
+
 create table if not exists jornadas (
   id             serial primary key,
   numero         int not null unique check (numero between 1 and 38),

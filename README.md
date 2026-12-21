@@ -472,7 +472,8 @@ robot/once.py         busca el once inicial en la web del club (lo publica SQL)
 robot/horario.py      lee el calendario del club y trae la hora oficial
 robot/avisos.py       manda los recordatorios de alineación por correo
 robot/resultados.py   manda el correo de resultados, con la imagen adjunta
-robot/resumen_imagen.py  dibuja la imagen del resumen con app/resumen.js y un Chrome sin ventana (PNG o JPEG)
+robot/resumen_imagen.py  dibuja la imagen del resumen con app/campo.js          decide dónde va cada jugador en el campo
+app/resumen.js y un Chrome sin ventana (PNG o JPEG)
 robot/solicitudes.py  avisa al administrador de quien ha pedido entrar
 robot/orden_sql.py    arma la orden de SQL que guarda lo que han encontrado
 robot/resumen_horario.py  el resumen del calendario que sale en Actions
@@ -542,4 +543,6 @@ data/seed.json        los mismos datos en JSON, para referencia
 - Jornadas 2 a 38: rival, campo y día del sorteo oficial de LaLiga 26/27; la
   hora, tentativa hasta que LaLiga la publique.
 - Las posiciones de los jugadores solo se usan para dibujar el campo; la
-  puntuación no depende de ellas.
+  puntuación no depende de ellas. En Admin → Plantilla, cada jugador tiene su
+  línea (defensa, medio…), su posición preferida y una secundaria, que se usa
+  cuando en la preferida ya hay alguien.

@@ -49,3 +49,45 @@ insert into jornadas (numero, rival, en_casa, kickoff, cierre) values
    timestamptz '2026-08-15 21:30:00+02',
    timestamptz '2026-08-15 21:30:00+02' - interval '1 hour')
 on conflict (numero) do nothing;
+
+-- --------------------------------------------------- el sitio en el campo ---
+-- Propuesta de partida del sitio preferido y el secundario de cada uno (21 de
+-- diciembre de 2026, segun FotMob y FutbolFantasy). Se pone UNA sola vez, y lo
+-- recuerda en config: desde entonces manda lo que se guarde en Admin, tambien si
+-- alguien lo deja en blanco. Los que no salen aqui se colocan por su linea.
+
+with primera as (
+  insert into config (clave, valor) values ('sitios_puestos', now()::text)
+  on conflict (clave) do nothing
+  returning 1)
+update jugadores g set pos1 = v.pos1, pos2 = v.pos2
+  from (values
+    ('Iglesias',      'LD',  'DFC'),
+    ('Carmona',       'LD',  'DFC'),
+    ('Adrián',        'LD',  null),
+    ('Suazo',         'LI',  'EI'),
+    ('Julio Díaz',    'LI',  null),
+    ('Kike Salas',    'DFC', 'LI'),
+    ('Sangante',      'DFC', 'LD'),
+    ('A. Castrín',    'DFC', null),
+    ('Cardoso',       'DFC', null),
+    ('Marcao',        'DFC', null),
+    ('Agoumé',        'MC',  null),
+    ('Kochorashvili', 'MC',  null),
+    ('Manu Bueno',    'MC',  null),
+    ('Nico Guillén',  'MC',  null),
+    ('Fofana',        'MC',  'MP'),
+    ('Guridi',        'MC',  'MP'),
+    ('Peque',         'MP',  'MC'),
+    ('Félix Correia', 'EI',  'ED'),
+    ('Ejuke',         'EI',  'ED'),
+    ('Alfon',         'EI',  'ED'),
+    ('Oso',           'EI',  'LI'),
+    ('Vargas',        'ED',  'EI'),
+    ('M. Sierra',     'ED',  'EI'),
+    ('Isaac Romero',  'DC',  'MP'),
+    ('Robbie Ure',    'DC',  null),
+    ('Stassin',       'DC',  null)
+  ) as v(nombre, pos1, pos2)
+ where exists (select 1 from primera)
+   and g.nombre = v.nombre and g.pos1 is null and g.posicion <> 'POR';
