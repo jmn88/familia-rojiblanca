@@ -1,0 +1,59 @@
+# Prueba el SQL ANTES de fusionarlo, en una base de datos de usar y tirar.
+#
+# Se dispara solo al subir a cualquier rama que no sea main un cambio en sql/ (o
+# en estas pruebas), y el resultado sale en el PR: tic verde o aspa roja, con el
+# motivo escrito. Tambien se puede lanzar a mano desde Actions.
+#
+# No toca Supabase ni usa ningun secret: el PostgreSQL nace y muere con esta
+# ejecucion. Quien aplica de verdad es aplicar-sql.yml, al fusionar en main.
+
+name: Probar el SQL
+
+on:
+  push:
+    branches-ignore: [main, resumenes]
+    paths:
+      - 'sql/**'
+      - 'pruebas/**'
+      - '.github/workflows/probar-sql.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probar-sql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: de-usar-y-tirar
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: de-usar-y-tirar
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sacar el SQL que hay ahora en main
+        run: |
+          mkdir -p "$RUNNER_TEMP/main"
+          git archive origin/main sql | tar -x -C "$RUNNER_TEMP/main"
+
+      - name: Aplicarlo y pasar la autoprueba
+        run: bash pruebas/probar_sql.sh "$RUNNER_TEMP/main/sql"
