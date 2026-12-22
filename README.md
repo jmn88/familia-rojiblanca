@@ -92,6 +92,12 @@ convocatoria, la puntuación y el panel de admin, y **deshace todo lo que crea**
 Termina siempre en rojo: si el mensaje dice `AUTOPRUEBA: TODO CORRECTO`, está
 todo bien.
 
+**Los cambios de SQL se prueban solos antes de fusionarlos.** Al subir una rama que
+toca `sql/`, GitHub monta una base de datos de usar y tirar, aplica los cambios y
+pasa esta misma prueba. En el PR sale un tic verde o un aspa roja: **si hay aspa, no
+lo fusiones**. El motivo está escrito al pulsar en *Details*. No toca tu base de
+datos ni hay que configurar nada.
+
 ### 3. Publicar la web
 
 **Opción rápida (sin cuenta, ideal para salir del paso):** entra en
