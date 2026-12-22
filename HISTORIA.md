@@ -30,6 +30,8 @@ would lead to an infinite loop». El horario del lunes 21 aún había salido en 
 Medido: después de una visita con «www», la misma dirección sin «www» contesta el
 bucle durante cerca de un minuto, y con un parámetro distinto contesta bien. Arreglado
 en `comun.pedir()` y comprobado contra la web de verdad con los tres robots.
+Fusionado ese mismo día (PR #32). Lanzado después el del horario desde GitHub: leyó
+`sevillafc.es`, las 21 jornadas que quedaban ya estaban bien y no cambió nada.
 
 De paso se vio que en la jornada 4 la lista venía fuera de los párrafos y solo se
 cargó porque la frase que la presenta ya era conocida.

@@ -735,8 +735,9 @@ cuándo se estrenó cada cosa y qué se comprobó está en `HISTORIA.md`.
 
 - Los robots de la convocatoria, el once, los resultados, los avisos y el horario
   van solos y han funcionado con partidos de verdad.
-- Lo último en salir: el rediseño (PR #28 y #29), los sitios en el campo (PR #30) y las
-  pruebas del SQL antes de fusionar (PR #31).
+- Lo último en salir: el rediseño (PR #28 y #29), los sitios en el campo (PR #30), las
+  pruebas del SQL antes de fusionar (PR #31) y el examen de los robots con la dirección
+  nueva del club (PR #32).
 - **La autoprueba da TODO CORRECTO** con el SQL de `main`, pasada en un PostgreSQL
   17 vacío preparado para parecerse a Supabase, no en la base de datos real.
 
@@ -753,15 +754,15 @@ cuándo se estrenó cada cosa y qué se comprobó está en `HISTORIA.md`.
   por correo» con el número de una jornada ya jugada.
 - **Avisar en Admin cuando la convocatoria venga incompleta**: nombres que no casan
   con la plantilla, o menos nombres de los que el club dice que cita.
-- **Fusionar el PR «Examen de los robots»** (rama `examen-de-los-robots`). Lo hace el
-  usuario, y **corre prisa**: lleva el arreglo de la dirección del club, y sin él no
-  funcionan ni la convocatoria, ni el once, ni el horario. El próximo partido es el 3
-  de enero de 2027 (la convocatoria se busca desde el día 2).
+- **Ver cargar la convocatoria y el once con la dirección nueva del club**, desde
+  GitHub. El del horario ya se ha visto; los otros dos usan el mismo `pedir()`, pero su
+  primera vez de verdad es la jornada 18 (3 de enero de 2027; la convocatoria se busca
+  desde el día 2).
 - **Dos fallos de los robots vistos en las pruebas y sin arreglar**: (1) en la segunda
   vuelta, si el directo nuevo aún no está publicado, `buscar_noticia` abre el de la
   ida, que sigue en la portada, y publicaría aquel once; (2) un banquillo de
   exactamente once jugadores puede pasar por el once si el club no escribe «once
-  confirmado».
+  confirmado». Conviene arreglarlo antes de la jornada 20 (17 de enero de 2027).
 - **Sin confirmar si se ha visto funcionar**: el correo al administrador cuando
   alguien pide entrar, y la espera del robot de avisos cuando faltan menos de 5 h
   para el cierre.
