@@ -465,6 +465,8 @@ app/config.js         URL y clave de Supabase
 app/api.js            llamadas a la base de datos
 app/demo.js           base de datos de mentira, solo para demo.html
 app/convocatoria.js   lee la foto de la convocatoria y la cruza con la plantilla
+app/campo.js          decide dónde va cada jugador en el campo
+app/resumen.js        dibuja el resumen de la jornada como imagen
 app/app.js            lógica de la interfaz
 robot/comun.py        lo que comparten los robots (pedir páginas, casar nombres)
 robot/convocatoria.py busca la convocatoria en la web del club (lo usa GitHub)
@@ -472,8 +474,8 @@ robot/once.py         busca el once inicial en la web del club (lo publica SQL)
 robot/horario.py      lee el calendario del club y trae la hora oficial
 robot/avisos.py       manda los recordatorios de alineación por correo
 robot/resultados.py   manda el correo de resultados, con la imagen adjunta
-robot/resumen_imagen.py  dibuja la imagen del resumen con app/campo.js          decide dónde va cada jugador en el campo
-app/resumen.js y un Chrome sin ventana (PNG o JPEG)
+robot/resumen_imagen.py  dibuja la imagen del resumen con app/resumen.js y un
+                      Chrome sin ventana (PNG o JPEG)
 robot/solicitudes.py  avisa al administrador de quien ha pedido entrar
 robot/orden_sql.py    arma la orden de SQL que guarda lo que han encontrado
 robot/resumen_horario.py  el resumen del calendario que sale en Actions
