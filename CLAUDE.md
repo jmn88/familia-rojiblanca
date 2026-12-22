@@ -168,6 +168,9 @@ navegador.
 - **El campo va en perspectiva** (`cesped`, `medio`, `enCampo`), en la web y en la imagen.
 - **«Mi once» no se repinta al elegir**: `refrescarOnce()` toca solo lo que cambia, para no
   perder el foco ni el sitio de la tira.
+- **La gráfica de la general recorta al último** si va muy descolgado, para no aplastar a
+  los demás (`lejos`, en `dibujarGrafica()`), y no lo dice. Se le propuso señalarlo y
+  prefirió dejarlo así (22 de diciembre de 2026): no lo vuelvas a proponer.
 - **El campo es rojo, no verde**, y los jugadores son camisetas (`camisetaSVG`): es
   lo que hace la web reconocible. Camiseta hueca y nombre tachado = falló, o no
   puede acertar. El amarillo albero queda para cifras clave, porteros y avisos.
@@ -774,9 +777,6 @@ cuándo se estrenó cada cosa y qué se comprobó está en `HISTORIA.md`.
   PIN, la tira de jugadores y la hoja de compartir), entrar y guardar un once contra la
   base de datos real, y ver la imagen nueva dibujada en GitHub. Esto último, sin molestar a nadie: lanzar «Resultados
   por correo» con el número de una jornada ya jugada.
-- **La gráfica de la general no dice que recorta al último**: si va muy descolgado, su
-  línea se queda pegada abajo para no aplastar a los demás (`lejos`, en
-  `dibujarGrafica()`), y parece a la altura del penúltimo. Falta señalarlo.
 - **Avisar en Admin cuando la convocatoria venga incompleta**: nombres que no casan
   con la plantilla, o menos nombres de los que el club dice que cita.
 - **Ver cargar la convocatoria y el once con la dirección nueva del club**, desde
