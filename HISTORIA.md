@@ -21,6 +21,8 @@ El robot de entonces acertaba las 17 y los 17. Para ver que el examen sirve se p
 con las versiones viejas de los robots, y cada una suspendió justo en su jornada: sin
 el arreglo de la 11 falla la 11; sin el de la 9, las convocatorias 9 y 10; sin el de
 la 6, el once de la 6; sin el del punto de «A. Castrín», la 3.
+En GitHub salió en verde a la primera (25 segundos), y una rama de usar y tirar sin el
+arreglo de la 11, ya borrada, salió en rojo con el motivo escrito.
 
 **Lo que no funcionaba era la dirección.** Ese mismo día el club empezó a mandar de
 `www.sevillafc.es` a `sevillafc.es`, y los robots morían con «redirect error that
