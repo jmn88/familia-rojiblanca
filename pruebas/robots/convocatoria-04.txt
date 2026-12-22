@@ -1,0 +1,7 @@
+rival: Espanyol
+noticia: convocatoria-espanyol-sevilla-laliga-2627
+origen: real
+nota: El club dejó la lista suelta, fuera de los párrafos: solo se encuentra por la frase que la presenta.
+esperado: Odysseas, Fran González, Iglesias, Carmona, Kike Salas, Iker Muñoz, Sangante, A. Castrín, Suazo, Julio Díaz, Agoumé, Guridi, Fofana, Manu Bueno, Kochorashvili, Félix Correia, M. Sierra, Ejuke, Alfon, Peque, Isaac Romero, Robbie Ure, Stassin, Sergio Recio
+---
+La lista de 24 citados la conforman: Odysseas, Fran González, Sergio Recio, Iglesias, Carmona, Kike Salas, Iker Muñoz, Sangante, Castrín, Suazo, Julio Díaz, Agoumé, Guridi, Fofana, Manu Bueno, Kochorashvili, Félix, Miguel Sierra, Ejuke, Alfon, Peque, Isaac, Robbie Ure y Stassin.\u003cp\u003e\u003c/p\u003e

@@ -1,0 +1,6 @@
+rival: Atlético de Madrid
+noticia: convocatoria-sevilla-fc-atletico-madrid-laliga-2026-2027
+origen: real
+esperado: Odysseas, Fran González, Rafa Romero, Iglesias, Carmona, Kike Salas, Sangante, A. Castrín, Iker Muñoz, Suazo, Julio Díaz, Agoumé, Kochorashvili, Guridi, Manu Bueno, Nico Guillén, Alfon, Ejuke, M. Sierra, Manuel Ángel, Peque, Robbie Ure, Isaac Romero, Ibra Sow
+---
+\u003cp\u003eLa convocatoria completa la conforman: Odysseas, Fran González, Rafa Romero, Juan Iglesias, Carmona, Kike Salas, Sangante, A. Castrín, Iker Muñoz, Suazo, Julio Díaz, Agoumé, Kochorashvili, Guridi, Manu Bueno, Nico Guillén, Alfon, Ejuke, M. Sierra, Manuel Ángel, Peque, Robbie Ure, Isaac e Ibra Sow.\u0026nbsp;\u003c/p\u003e

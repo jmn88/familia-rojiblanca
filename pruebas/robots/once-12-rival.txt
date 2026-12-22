@@ -1,0 +1,9 @@
+rival: Alavés
+noticia: partido-directo-sevilla-fc-alaves-laliga-2026-2027
+origen: real, sin el párrafo con nuestros nombres
+nota: Anuncio de nuestro once sin los nombres, y el once del rival en la entrada de al lado.
+esperado: nada
+motivo: no casan con la plantilla
+---
+\u003cp\u003e\u003cstrong\u003e19:50 |\u003c/strong\u003e Este es el \u003cstrong\u003eonce del Deportivo Alavés\u003c/strong\u003e, nuestro rival en el día de hoy: Sivera; Tenaglia, Koski, Valentini, Youssef; Blanco, Guevara, Ángel P., Ibáñez; T. Martínez y Lucas Boyé.\u0026nbsp;\u003c/p\u003e
+\u003cp\u003e\u003cstrong\u003e19:45 | ¡ONCE CONFIRMADO DEL SEVILLA FC!\u003c/strong\u003e\u003c/p\u003e

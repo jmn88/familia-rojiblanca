@@ -1,0 +1,6 @@
+rival: Alavés
+noticia: convocatoria-sevilla-alaves-laliga-2026-2027
+origen: real
+esperado: Odysseas, Fran González, Rafa Romero, Iglesias, Carmona, Kike Salas, Cardoso, Sangante, A. Castrín, Iker Muñoz, Julio Díaz, Suazo, Agoumé, Kochorashvili, Nico Guillén, Fofana, Guridi, Alfon, Ejuke, Vargas, Félix Correia, Robbie Ure, Isaac Romero, Stassin
+---
+\u003cp\u003eLa lista completa la conforman: Odysseas, Fran González, Rafa Romero, Iglesias, Carmona, Kike Salas, Cardoso, Sangante, Castrín, Iker Muñoz, Julio Díaz, Suazo, Agoumé, Kochorashvili, Nico Guillén, Fofana, Guridi, Alfon, Ejuke, Vargas, Félix, Robbie Ure, Isaac y Stassin.\u003c/p\u003e

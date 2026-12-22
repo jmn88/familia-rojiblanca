@@ -1,0 +1,9 @@
+rival: Getafe
+noticia: partido-directo-getafe-sevilla-laliga-2026-2027
+origen: real
+esperado: Odysseas, Iglesias, A. Castrín, Kike Salas, Suazo, Agoumé, Fofana, Ejuke, Félix Correia, Stassin, Isaac Romero
+---
+\u003cp class=\"hm-image-wys\"\u003eAsí hablaba Luis García Plaza a su llegada al estadio.\u003c/p\u003e
+\u003cp class=\"hm-image-wys\"\u003e12:52: El Getafe, por su parte, alineará a David Soria, Carvajal, Djené, Boselli, Valou, Gudelj, Francho, Andrés García, Terrats, Satriano y Unal.\u003c/p\u003e
+\u003cp class=\"hm-image-wys\"\u003eAsí saldrán los blanquirrojos: Odysseas, Juan Iglesias, Castrín, Kike Salas, Suazo, Agoumé, Fofana, Ejuke, Félix, Stassin e Isaac.\u003c/p\u003e
+\u003cp class=\"hm-image-wys\"\u003e12:50 | ¡Once confirmado del Sevilla FC! Luis García Plaza repite el mismo inicio que ante el CA Osasuna.\u0026nbsp;\u003c/p\u003e

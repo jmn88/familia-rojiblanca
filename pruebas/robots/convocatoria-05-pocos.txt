@@ -1,0 +1,9 @@
+rival: Valencia
+noticia: convocatoria-sevilla-valencia-laliga-2627
+origen: real
+nota: Con media plantilla sin dar de alta casan 13, uno menos del mínimo: no se carga nada.
+plantilla_sin: Odysseas, Fran González, Rafa Romero, Iglesias, Carmona, Kike Salas, Iker Muñoz, Marcao, A. Castrín, Suazo, Julio Díaz
+esperado: nada
+motivo: solo casan 13 nombres de 24
+---
+\u003cp\u003eLa lista de 24 citados la conforman: Odysseas, Fran González, Rafa Romero, Iglesias, Carmona, Kike Salas, Iker Muñoz, Marcao, Castrín, Suazo, Julio Díaz, Agoumé, Guridi, Fofana, Manu Bueno, Kochorashvili, Félix, Miguel Sierra, Ejuke, Alfon, Peque, Isaac, Robbie Ure y Stassin.\u003c/p\u003e

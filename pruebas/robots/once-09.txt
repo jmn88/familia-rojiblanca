@@ -1,0 +1,9 @@
+rival: Real Madrid
+noticia: partido-directo-madrid-sevilla-laliga-2026-2027
+origen: real
+esperado: Odysseas, Iglesias, A. Castrín, Kike Salas, Suazo, Agoumé, Fofana, Peque, Vargas, Félix Correia, Robbie Ure
+---
+\u003cp class=\"hm-image-wys\"\u003e20:15 | ¡Salta a calentar el Sevilla FC al césped madridista!\u003c/p\u003e
+\u003cp class=\"hm-image-wys\"\u003e19:50 | El Real Madrid jugará con Courtois, Valverde, Konaté, Huijsen, Cucurella, Tchouameni, Guler, Bellingham, Endrick, Diomande y Mbappé.\u003c/p\u003e
+\u003cp class=\"hm-image-wys\"\u003e19:45 | ¡Once confirmado para el Sevilla FC! Odysseas, Juan Iglesias, Castrín, Kike Salas, Suazo, Agoumé, Fofana, Peque, Vargas, Félix y Ure.\u003c/p\u003e
+\u003cp class=\"hm-image-wys\"\u003e19:30 | ¡Ya estamos en el Santiago Bernabéu!\u003c/p\u003e

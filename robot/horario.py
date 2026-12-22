@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Lee el calendario de LaLiga en la web del Sevilla FC.
 
-El club publica su calendario entero en https://www.sevillafc.es/calendario/sevilla
+El club publica su calendario entero en https://sevillafc.es/calendario/sevilla
 y, como el resto de la web, va en Next.js: los partidos viajan como JSON dentro
 de un <script>, uno por objeto, con todo lo que hace falta:
 

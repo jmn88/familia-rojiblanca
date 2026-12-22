@@ -169,7 +169,7 @@ además los mueve: un partido de sábado puede acabar jugándose el domingo. Eso
 corregía a mano, jornada a jornada.
 
 El club publica su calendario entero en
-<https://www.sevillafc.es/calendario/sevilla>, así que un proceso de GitHub
+<https://sevillafc.es/calendario/sevilla>, así que un proceso de GitHub
 (`.github/workflows/horario.yml`) lo repasa **los lunes y los jueves** y trae lo
 que falte: pone la hora oficial de las jornadas que aún la tenían orientativa y
 corrige las que hayan cambiado de día o de hora. El cierre se mueve con el
@@ -479,6 +479,8 @@ robot/resumen_imagen.py  dibuja la imagen del resumen con app/resumen.js y un
 robot/solicitudes.py  avisa al administrador de quien ha pedido entrar
 robot/orden_sql.py    arma la orden de SQL que guarda lo que han encontrado
 robot/resumen_horario.py  el resumen del calendario que sale en Actions
+pruebas/probar_robots.py  el examen de los robots: pasa solo en cada PR que los toque
+pruebas/robots/       las noticias reales del club con las que se examinan
 css/estilos.css
 sql/01_esquema.sql    tablas
 sql/02_api.sql        funciones (seguridad, cierre, puntuación)

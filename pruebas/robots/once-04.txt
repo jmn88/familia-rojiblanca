@@ -1,0 +1,9 @@
+rival: Espanyol
+noticia: partido-directo-espanyol-sevilla-laliga-2026-2027
+origen: real
+esperado: Odysseas, Iglesias, Sangante, Kike Salas, Suazo, Kochorashvili, Agoumé, Guridi, M. Sierra, Ejuke, Robbie Ure
+---
+\u003cp\u003e19:35 | El RCD Espanyol forma con: Dmitrovic, El Hilali, Núñez, Cabrera, Hinojo, Moscardó, Expósito, Cala, Dolan, Roberto y Javi Hernández.\u003c/p\u003e
+\u003cp\u003e19:32 | En el banquillo quedan Fran González, Carmona, Castrín, Iker Muñoz, Julio Diaz, Fofana, Manu Bueno, Peque, Alfon, Félix, Isaac y Stassin.\u003c/p\u003e
+\u003cp\u003e19:30 | ¡ONCE CONFIRMADO DEL SEVILLA FC! Odysseas; Iglesias, Sangante, Kike Salas, Suazo; Kochorashvili, Agoumé, Guridi; M. Sierra, Ejuke y Robbie Ure.\u003c/p\u003e
+\u003cp\u003e19:00 | ¡BIENVENIDOS A LA NARRACIÓN DEL PARTIDO QUE ARRANCA EN DOS HORAS EN EL RCDE STADIUM!\u003c/p\u003e

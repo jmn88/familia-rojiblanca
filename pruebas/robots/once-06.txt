@@ -1,0 +1,9 @@
+rival: Deportivo
+noticia: partido-directo-rc-deportivo-coruna-sevilla-laliga-2026-2027
+origen: real
+esperado: Odysseas, Iglesias, A. Castrín, Kike Salas, Suazo, Agoumé, Fofana, Guridi, M. Sierra, Félix Correia, Stassin
+---
+\u003cp\u003e18:00 | Saltará en breve el Sevilla FC a calentar sobre el terreno de juego coruñés.\u003c/p\u003e
+\u003cp\u003e17:44 | El Dépor, por su parte, arranca con Leo Román, Alti, Loureiro, Giménez, Angeliño, Riki, Amatucci, Luismi, Yeremay, Nsongo y Aubameyang.\u003c/p\u003e
+\u003cp\u003e17:42 | El Sevilla FC sale en Riazor con Odysseas, Iglesias, Castrín, Kike Salas, Suazo, Agoumé, Fofana, Guridi, Miguel Sierra, Félix y Stassin.\u003c/p\u003e
+\u003cp\u003e17:00 | ¡BIENVENIDOS A LA NARRACIÓN DEL PARTIDO QUE ARRANCA EN DOS HORAS EN EL ESTADIO ABANCA RIAZOR!\u003c/p\u003e

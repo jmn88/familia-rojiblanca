@@ -1,0 +1,6 @@
+rival: Real Sociedad
+noticia: convocatoria-real-sociedad-sevilla-laliga-2026-2027
+origen: real
+esperado: Odysseas, Fran González, Rafa Romero, Iglesias, Sangante, A. Castrín, Kike Salas, Cardoso, Suazo, Julio Díaz, Agoumé, Manu Bueno, Kochorashvili, Guridi, Fofana, Vargas, Ejuke, Scuri, Félix Correia, Peque, Robbie Ure, Isaac Romero, Stassin, Adrián
+---
+\u003cp\u003eLa convocatoria completa la conforman: Odysseas, Fran González, Rafa Romero, Iglesias, Adrián, Sangante, Castrín, Kike Salas, Cardoso, Suazo, Julio Díaz, Agoumé, Manu Bueno, Kochorashvili, Guridi, Fofana, Vargas, Ejuke, Scuri, Félix, Peque, Robbie Ure, Isaac y Stassin.\u003c/p\u003e

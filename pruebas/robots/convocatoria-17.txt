@@ -1,0 +1,7 @@
+rival: Racing
+noticia: convocatoria-sevilla-racing-laliga-2026-2027
+origen: real
+esperado: Odysseas, Fran González, Iglesias, Adrián, Sangante, Iker Muñoz, Kike Salas, A. Castrín, Julio Díaz, Suazo, Agoumé, Kochorashvili, Guridi, Manu Bueno, Tamiou Kpebane, Fofana, Vargas, Scuri, Ejuke, Félix Correia, Robbie Ure, Isaac Romero, Stassin
+sueltos: Toscano
+---
+\u003cp\u003eLa lista de 24 convocados la conforman: Odysseas, Fran González, Toscano, Iglesias, Adrián, Sangante, Iker Muñoz, Kike Salas, Castrín, Julio Díaz, Suazo, Agoumé, Kochorashvili, Guridi, Manu Bueno, Tamiou K., Fofana, Vargas, Scuri, Ejuke, Félix, Robbie Ure, Isaac y Stassin.\u003c/p\u003e

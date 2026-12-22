@@ -1,0 +1,9 @@
+rival: Barcelona
+noticia: partido-directo-sevilla-fc-barcelona-laliga-2026-2027
+origen: real
+esperado: Odysseas, Iglesias, Sangante, A. Castrín, Suazo, Agoumé, Fofana, Kochorashvili, M. Sierra, Félix Correia, Robbie Ure
+---
+\u003cp class=\"hm-image-wys\"\u003e20:15 | ¡Salta a calentar el Sevilla FC al césped del Ramón Sánchez-Pizjuán!\u003c/p\u003e
+\u003cp class=\"hm-image-wys\"\u003e19:47 | Los azulgranas iniciarán el partido con Livakovic, Eric García, Christensen, Cubarsí, Cancelo, Rodri, Pedri, Fermín, Lamine Yamal, Gordon y Raphinha\u003c/p\u003e
+\u003cp class=\"hm-image-wys\"\u003e19:45 | ¡Once confirmado de Luis García Plaza! El Sevilla FC arrancará con Odysseas, Iglesias, Sangante, Castrín, Suazo, Agoumé, Fofana, Kochorashvili, Miguel Sierra, Félix y Ure.\u003c/p\u003e
+\u003cp\u003e19:24| Algo más de hora y media para que arranque el choque en el feudo nervionense.\u003c/p\u003e

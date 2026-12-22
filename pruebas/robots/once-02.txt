@@ -1,0 +1,9 @@
+rival: Athletic
+noticia: partido-directo-athletic-sevilla-laliga-2026-2027
+origen: real
+esperado: Odysseas, Iglesias, Sangante, A. Castrín, Suazo, Agoumé, Guridi, M. Sierra, Oso, Peque, Robbie Ure
+---
+\u003cp class=\"hm-image-wys\"\u003e16:41 | Veinte minutos para que arranque la segunda jornada liguera para los de Nervión.\u003c/p\u003e
+\u003cp class=\"hm-image-wys\"\u003e16:35 | Ultima su calentamiento el Sevilla FC sobre el césped de San Mamés.\u0026nbsp;\u003c/p\u003e
+\u003cp\u003e15:46 | Odysseas, Iglesias, Sangante, Castrín, Suazo, Agoumé, Guridi, Miguel Sierra, Oso, Peque y Ure.\u003c/p\u003e
+\u003cp\u003e15:45 | Once confirmado de Luis García Plaza para el conjunto sevillista.\u003c/p\u003e

@@ -10,6 +10,28 @@ manda `CLAUDE.md`.
 
 Lo nuevo se añade arriba, con su fecha.
 
+## 22 de diciembre de 2026: el examen de los robots
+
+Se recuperaron de la web del club las 17 convocatorias y los 17 directos de LaLiga
+jugados hasta entonces: ninguno está reconstruido. Las direcciones antiguas ya no
+salen en la portada, pero sí en `sitemap/sitemap1.xml.gz`. De cada noticia se guardó
+solo el párrafo de la lista, o el del once con los de al lado.
+
+El robot de entonces acertaba las 17 y los 17. Para ver que el examen sirve se pasó
+con las versiones viejas de los robots, y cada una suspendió justo en su jornada: sin
+el arreglo de la 11 falla la 11; sin el de la 9, las convocatorias 9 y 10; sin el de
+la 6, el once de la 6; sin el del punto de «A. Castrín», la 3.
+
+**Lo que no funcionaba era la dirección.** Ese mismo día el club empezó a mandar de
+`www.sevillafc.es` a `sevillafc.es`, y los robots morían con «redirect error that
+would lead to an infinite loop». El horario del lunes 21 aún había salido en verde.
+Medido: después de una visita con «www», la misma dirección sin «www» contesta el
+bucle durante cerca de un minuto, y con un parámetro distinto contesta bien. Arreglado
+en `comun.pedir()` y comprobado contra la web de verdad con los tres robots.
+
+De paso se vio que en la jornada 4 la lista venía fuera de los párrafos y solo se
+cargó porque la frase que la presenta ya era conocida.
+
 ## 22 de diciembre de 2026: las pruebas del SQL
 
 El proceso «Probar el SQL» pasó en verde a la primera (24 segundos) con el SQL que

@@ -1,0 +1,6 @@
+rival: Barcelona
+noticia: convocatoria-sevilla-barcelona-laliga-2026-2027
+origen: real
+esperado: Odysseas, Fran González, Rafa Romero, Iglesias, Carmona, Kike Salas, Sangante, Iker Muñoz, Marcao, A. Castrín, Suazo, Julio Díaz, Agoumé, Guridi, Fofana, Manu Bueno, Kochorashvili, Nico Guillén, Félix Correia, M. Sierra, Ejuke, Alfon, Peque, Isaac Romero, Robbie Ure
+---
+\u003cp class=\\\"hm-image-wys\\\"\u003eLa lista de 25 citados la conforman: Odysseas, Fran González, Rafa Romero, Iglesias, Carmona, Kike Salas, Sangante, Iker Muñoz, Marcao, Castrín, Suazo, Julio Díaz, Agoumé, Guridi, Fofana, Manu Bueno, Kochorashvili, Nico Guillén, Félix, Miguel Sierra, Ejuke, Alfon, Peque, Isaac y Robbie Ure.\u003c/p\u003e

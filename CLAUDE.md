@@ -425,6 +425,13 @@ vacío en segundos.
   No hace falta navegador ni OCR.
 - **Leer los tuits de @SevillaFC se descartó**: desde febrero de 2026 X cobra por
   publicación leída. No lo replantees sin que el usuario lo pida.
+- **Los robots de la convocatoria y del once tienen un examen**
+  (`py pruebas/probar_robots.py`, tarda segundos): las 17 primeras jornadas tal como
+  las escribió el club, con el once oficial de la base de datos como respuesta, y
+  casos que no deben casar (el once del rival, el banquillo, «Romero» a secas).
+  `probar-robots.yml` lo pasa en cada PR que toque `robot/`. **Si falla una jornada
+  nueva, primero añade su caso y velo en rojo; después arregla el robot.** Cómo se
+  escribe un caso está al principio del propio fichero.
 - Reglas: nunca pisan lo que haya puesto una persona; no cargan con el plazo
   cerrado; y si no cuadran los nombres (menos de 14 en la convocatoria, distintos
   de 11 en el once) no guardan nada y lo dejan anotado.
@@ -512,7 +519,10 @@ robot/orden_sql.py    arma la orden de SQL, ya escapada, que guarda el resultado
 robot/resumen_horario.py  el resumen del calendario que sale en Actions
 css/estilos.css
 HISTORIA.md           lo ya cerrado: comprobaciones y fallos, jornada a jornada
-pruebas/              prueba el SQL en una base de datos de usar y tirar (con el PR)
+pruebas/              lo que se prueba solo en cada PR: el SQL, en una base de datos
+                      de usar y tirar, y los robots
+pruebas/probar_robots.py  el examen de los robots; sin red ni base de datos
+pruebas/robots/       los casos: el texto real del club y lo que hay que sacar de él
 sql/01_esquema.sql    tablas y cierre de permisos
 sql/02_api.sql        funciones (PIN, cierre, puntuación, admin)
 sql/03_datos.sql      participantes, plantilla y jornada 1
@@ -579,8 +589,15 @@ ejecución deshace ese fichero entero.
     plantilla; así se descarta sola la del rival, que va al lado. El directo va
     de lo más reciente a lo más antiguo, y a veces el anuncio y los nombres están
     en entradas distintas.
-  Las frases reales de cada jornada están en `HISTORIA.md`: si tocas estos
-  robots, pruébalos contra ellas.
+  Las noticias reales de cada jornada están en `pruebas/robots/`: si tocas estos
+  robots, pasa el examen.
+  **No borres las frases conocidas (`FRASES`) por parecer de sobra**: en la jornada 4
+  la lista venía suelta, fuera de los párrafos, y solo se encuentra por la frase.
+- **La web del club va sin «www» y no se puede pedir dos veces la misma dirección.**
+  Desde el 22 de diciembre de 2026 manda de `www.sevillafc.es` a `sevillafc.es`, y su
+  servidor guarda esa respuesta un minuto también para quien ya entra sin «www»: un
+  bucle, y el robot revienta. Por eso `pedir()` añade un `?r=…` distinto cada vez. No
+  lo quites.
 - **No cortes una lista de nombres por el primer punto: hay apellidos que lo
   llevan.** En la jornada 3 el club escribió «A. Castrín» de octavo, la lista se
   quedó en ocho nombres —uno de ellos la «A» suelta— y el robot se plantó con
@@ -738,9 +755,15 @@ cuándo se estrenó cada cosa y qué se comprobó está en `HISTORIA.md`.
   por correo» con el número de una jornada ya jugada.
 - **Avisar en Admin cuando la convocatoria venga incompleta**: nombres que no casan
   con la plantilla, o menos nombres de los que el club dice que cita.
-- **Guardar los textos reales del club como examen de los robots**, para probar cada
-  arreglo contra todas las jornadas. Se le propuso al usuario y eligió empezar por
-  las pruebas del SQL.
+- **Fusionar el PR «Examen de los robots»** (rama `examen-de-los-robots`). Lo hace el
+  usuario, y **corre prisa**: lleva el arreglo de la dirección del club, y sin él no
+  funcionan ni la convocatoria, ni el once, ni el horario. El próximo partido es el 3
+  de enero de 2027 (la convocatoria se busca desde el día 2).
+- **Dos fallos de los robots vistos en las pruebas y sin arreglar**: (1) en la segunda
+  vuelta, si el directo nuevo aún no está publicado, `buscar_noticia` abre el de la
+  ida, que sigue en la portada, y publicaría aquel once; (2) un banquillo de
+  exactamente once jugadores puede pasar por el once si el club no escribe «once
+  confirmado».
 - **Sin confirmar si se ha visto funcionar**: el correo al administrador cuando
   alguien pide entrar, y la espera del robot de avisos cuando faltan menos de 5 h
   para el cierre.
