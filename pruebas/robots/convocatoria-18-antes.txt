@@ -1,0 +1,7 @@
+rival: Villarreal
+portada_desde: partido-directo-sevilla-racing-laliga-2026-2027
+origen: real
+nota: La del próximo partido aún no ha salido.
+esperado: nada
+motivo: todavia no esta publicada
+---

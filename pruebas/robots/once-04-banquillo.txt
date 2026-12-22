@@ -1,0 +1,8 @@
+rival: Espanyol
+noticia: partido-directo-espanyol-sevilla-laliga-2026-2027
+origen: real, sin la entrada del once
+nota: Los suplentes son jugadores nuestros, pero no son el once.
+esperado: nada
+motivo: todavia no esta publicado
+---
+\u003cp\u003e19:32 | En el banquillo quedan Fran González, Carmona, Castrín, Iker Muñoz, Julio Diaz, Fofana, Manu Bueno, Peque, Alfon, Félix, Isaac y Stassin.\u003c/p\u003e

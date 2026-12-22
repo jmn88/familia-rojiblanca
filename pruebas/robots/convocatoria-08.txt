@@ -1,0 +1,6 @@
+rival: Levante
+noticia: convocatoria-levante-sevilla-laliga-2627
+origen: real
+esperado: Odysseas, Fran González, Iglesias, Carmona, Kike Salas, A. Castrín, Sangante, Suazo, Julio Díaz, Agoumé, Fofana, Kochorashvili, Manu Bueno, Guridi, Alfon, Vargas, Félix Correia, M. Sierra, Ejuke, Peque, Robbie Ure, Isaac Romero, Loren, Cardoso
+---
+\u003cp\u003eLos 24 convocados son: Odysseas, Fran González, Loren, Iglesias, Carmona, Kike Salas, Cardoso, Castrín, Sangante, Suazo, Julio Díaz, Agoumé, Fofana, Kochorashvili, Manu Bueno, Guridi, Alfon, Vargas, Félix, Miguel Sierra, Ejuke, Peque, Robbie Ure e Isaac.\u003c/p\u003e

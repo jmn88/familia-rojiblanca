@@ -1,0 +1,8 @@
+rival: Elche
+noticia: convocatoria-elche-sevilla-laliga-2026-2027
+origen: real, cambiando «Isaac Romero» por «Romero»
+nota: «Romero» a secas puede ser Rafa o Isaac: se carga el resto y queda dicho.
+esperado: Odysseas, Fran González, Rafa Romero, Iglesias, A. Castrín, Sangante, Kike Salas, Cardoso, Suazo, Julio Díaz, Agoumé, Kochorashvili, Fofana, Guridi, Manu Bueno, Peque, Vargas, Félix Correia, Ejuke, Scuri, Robbie Ure, Stassin, Adrián
+sueltos: Romero
+---
+\u003cp\u003eLa convocatoria completa la forman: Odysseas, Fran González, Rafa Romero, Juan Iglesias, Adrián, A. Castrín, Sangante, Kike Salas, Cardoso, Suazo, Julio Díaz, Agoumé, Kochorashvili, Fofana, Guridi, Manu Bueno, Peque, Vargas, Félix, Ejuke, Scuri, Robbie Ure, Romero y Stassin.\u0026nbsp;\u003c/p\u003e

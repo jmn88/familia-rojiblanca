@@ -1,0 +1,8 @@
+rival: Deportivo
+noticia: partido-directo-rc-deportivo-coruna-sevilla-laliga-2026-2027
+origen: real, sin las entradas posteriores
+nota: El directo ya está abierto pero el once no ha salido.
+esperado: nada
+motivo: todavia no esta publicado
+---
+\u003cp\u003e17:00 | ¡BIENVENIDOS A LA NARRACIÓN DEL PARTIDO QUE ARRANCA EN DOS HORAS EN EL ESTADIO ABANCA RIAZOR!\u003c/p\u003e\u003ch2\u003eAlineaciones del RC Deportivo vs Sevilla FC\u0026nbsp;\u003c/h2\u003e\u003cp\u003e\u003cstrong\u003eRC Deportivo: \u003c/strong\u003ePor confirmar.\u0026nbsp;\u003c/p\u003e\u003cp\u003e\u003cstrong\u003eSevilla FC:\u003c/strong\u003e Por confirmar.\u003c/p\u003e

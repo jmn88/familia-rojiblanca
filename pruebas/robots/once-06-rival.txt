@@ -1,0 +1,9 @@
+rival: Deportivo
+noticia: partido-directo-rc-deportivo-coruna-sevilla-laliga-2026-2027
+origen: real, sin la entrada del once del Sevilla
+nota: Solo está el once del rival, escrito igual que el nuestro.
+esperado: nada
+motivo: no casan con la plantilla
+---
+\u003cp\u003e17:44 | El Dépor, por su parte, arranca con Leo Román, Alti, Loureiro, Giménez, Angeliño, Riki, Amatucci, Luismi, Yeremay, Nsongo y Aubameyang.\u003c/p\u003e
+\u003cp\u003e17:00 | ¡BIENVENIDOS A LA NARRACIÓN DEL PARTIDO QUE ARRANCA EN DOS HORAS EN EL ESTADIO ABANCA RIAZOR!\u003c/p\u003e\u003ch2\u003eAlineaciones del RC Deportivo vs Sevilla FC\u0026nbsp;\u003c/h2\u003e\u003cp\u003e\u003cstrong\u003eRC Deportivo: \u003c/strong\u003ePor confirmar.\u0026nbsp;\u003c/p\u003e\u003cp\u003e\u003cstrong\u003eSevilla FC:\u003c/strong\u003e Por confirmar.\u003c/p\u003e

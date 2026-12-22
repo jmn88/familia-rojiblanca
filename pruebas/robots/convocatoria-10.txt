@@ -1,0 +1,6 @@
+rival: Osasuna
+noticia: lista-de-convocados-sevilla-fc-osasuna-laliga-2026-27
+origen: real
+esperado: Odysseas, Iglesias, Julio Díaz, Kike Salas, A. Castrín, Agoumé, Alfon, Kochorashvili, Robbie Ure, Peque, Vargas, Sangante, Fran González, Manu Bueno, Cardoso, Isaac Romero, Suazo, Guridi, Stassin, Félix Correia, Ejuke, Carmona, Fofana, Nico Guillén, Rafa Romero
+---
+\u003cp\u003eLa \u003cstrong\u003elista completa\u003c/strong\u003e la forman los siguientes futbolistas: Odysseas, Juan Iglesias, Julio Díaz, Kike Salas, Castrín, Agoumé, Alfon, Kochorashvili, Robbie Ure, Peque, Vargas, Sangante, Fran González, Manu Bueno, Cardoso, Isaac, Suazo, Guridi, Stassin, Félix, Ejuke, Carmona, Fofana, Nico Guillén y Rafa Romero.\u003c/p\u003e

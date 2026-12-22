@@ -1,0 +1,9 @@
+rival: Elche
+noticia: partido-directo-elche-sevilla-laliga-2026-2027
+origen: real
+esperado: Odysseas, Iglesias, A. Castrín, Kike Salas, Suazo, Agoumé, Kochorashvili, Fofana, Vargas, Félix Correia, Stassin
+---
+\u003cp class=\"hm-image-wys\"\u003eLas valoraciones de Luis García Plaza en la previa del partido.\u003c/p\u003e
+\u003cp class=\"hm-image-wys\"\u003e20:00 | Una hora para que comience el encuentro en Elche, donde el Sevilla FC buscará su tercera victoria consecutiva en el campeonato.\u003c/p\u003e
+\u003cp\u003e19:45 | Confirmado el once del Sevilla FC, que saldrá con: Odysseas, Juan Iglesias, Castrín, Kike Salas, Suazo, Agoumé, Kochorashvili, Fofana, Vargas, Félix y Stassin.\u003c/p\u003e
+\u003cp\u003e19:30 | El Sevilla FC ya está en el Martínez Valero de Elche para afrontar la 15ª jornada de LALIGA EA Sports.\u003c/p\u003e

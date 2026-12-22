@@ -1,0 +1,6 @@
+rival: Getafe
+noticia: convocatoria-getafe-sevilla-fc-laliga-2026-2026
+origen: real
+esperado: Odysseas, Fran González, Loren, Iglesias, Carmona, A. Castrín, Kike Salas, Sangante, Suazo, Julio Díaz, Agoumé, Kochorashvili, Fofana, Guridi, Manu Bueno, Peque, Alfon, Ejuke, Vargas, Félix Correia, Isaac Romero, Stassin, Robbie Ure
+---
+\u003cp\u003eLa lista completa la forman: Odysseas, Fran González, Loren, Juan Iglesias, Carmona, A. Castrín, Kike Salas, Sangante, Suazo, Julio Díaz, Agoumé, Kochorashvili, Fofana, Guridi, Manu Bueno, Peque, Alfon, Ejuke, Vargas, Félix, Isaac Romero, Stassin y Robbie Ure.\u0026nbsp;\u003c/p\u003e

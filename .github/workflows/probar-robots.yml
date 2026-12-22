@@ -1,0 +1,49 @@
+# Examina los robots que leen la web del club ANTES de fusionar un cambio.
+#
+# Se dispara solo con cualquier cambio en robot/ (o en el propio examen) que no
+# este todavia en main, y el resultado sale en el PR: tic verde o aspa roja, con
+# el motivo escrito. Tambien se puede lanzar a mano desde Actions.
+#
+# Los pasa por los textos con los que el club ha publicado de verdad cada
+# convocatoria y cada once (pruebas/robots/). No entra en la web del club, no
+# toca Supabase y no usa ningun secret.
+
+name: Probar los robots
+
+# Por que salta con las dos cosas:
+#   push          da el resultado antes de abrir el PR
+#   pull_request  mira los ficheros del PR entero y lo prueba ya mezclado con
+#                 main. Sin el, un ultimo commit que solo tocara el README
+#                 dejaria el PR sin tic.
+on:
+  pull_request:
+    paths:
+      - 'robot/**'
+      - 'pruebas/robots/**'
+      - 'pruebas/probar_robots.py'
+      - '.github/workflows/probar-robots.yml'
+  push:
+    branches-ignore: [main, resumenes]
+    paths:
+      - 'robot/**'
+      - 'pruebas/robots/**'
+      - 'pruebas/probar_robots.py'
+      - '.github/workflows/probar-robots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probar-robots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasar el examen
+        run: python3 pruebas/probar_robots.py

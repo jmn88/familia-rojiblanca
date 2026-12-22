@@ -1,0 +1,6 @@
+rival: Athletic
+noticia: convocatoria-athletic-club-sevilla-fc-jornada-2-2627
+origen: real
+esperado: Odysseas, Fran González, Rafa Romero, Iglesias, Carmona, Suazo, Oso, Julio Díaz, A. Castrín, Sangante, Iker Muñoz, Agoumé, Nico Guillén, Kochorashvili, Guridi, Manu Bueno, M. Sierra, Ejuke, Peque, Isaac Romero, Robbie Ure, Manuel Ángel, Ibra Sow
+---
+\u003cp\u003eLa convocatoria al completo la conforman: Odysseas, Fran González, Rafa Romero, Juan Iglesias, Carmona, Suazo, Oso, Julio Díaz, Castrín, Sangante, Iker Muñoz, Agoumé, Nico Guillén, Kochorashvili, Guridi, Manu Bueno, Miguel Sierra, Ejuke, Peque, Isaac, Ure, Manuel Ángel e Ibra Sow.\u003c/p\u003e

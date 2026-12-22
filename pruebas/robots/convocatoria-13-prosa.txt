@@ -1,0 +1,8 @@
+rival: Betis
+noticia: convocatoria-derbi-sevilla-betis-laliga-2026-2027
+origen: real, sin el párrafo de la lista
+nota: La noticia habla de la convocatoria pero la lista no está.
+esperado: nada
+motivo: ningun parrafo con pinta de convocatoria
+---
+\u003cp\u003eEl técnico sevillista \u003cstrong\u003eha citado a 24 jugadores entre los que destaca la vuelta de Peque tras superar una lesión\u003c/strong\u003e. Por su parte, salen de la citación respecto al último partido ante el Deportivo Alavés los \u003cstrong\u003elesionados de larga duración Carmona y Alfon\u003c/strong\u003e. También destaca la presencia de tres canteranos como Marc Scuri, Tamiou Kpebane y el guardameta Toscano.\u0026nbsp;\u003c/p\u003e

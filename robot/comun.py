@@ -6,11 +6,14 @@ Solo biblioteca estandar de Python: ni pip ni dependencias que mantener.
 """
 
 import re
+import time
 import unicodedata
 import urllib.request
 from difflib import SequenceMatcher
 
-BASE = "https://www.sevillafc.es"
+# Sin «www». Desde el 22 de diciembre de 2026 el club manda de www.sevillafc.es a
+# sevillafc.es, y con «www» los robots se quedaban dando vueltas: ver pedir().
+BASE = "https://sevillafc.es"
 PORTADA = BASE + "/actualidad/noticias"
 AGENTE = "familia-rojiblanca-bot/1.0 (porra de un grupo de amigos)"
 
@@ -24,6 +27,14 @@ ACIERTO = 0.85
 # ----------------------------------------------------------------- la web ---
 
 def pedir(url):
+    """El HTML de una pagina del club.
+
+    Se le añade al final un «?r=...» que no significa nada y cambia cada vez. El
+    servidor del club guarda la respuesta un minuto SIN distinguir si se pidio
+    con «www» o sin el: si alguien acaba de entrar con «www», a los demas les
+    contesta «ve a sevillafc.es» aunque ya esten ahi, en bucle. Con una direccion
+    que no ha pedido nadie, siempre contesta la pagina de verdad."""
+    url += "%sr=%d" % ("&" if "?" in url else "?", time.time_ns())
     peticion = urllib.request.Request(url, headers={
         "User-Agent": AGENTE,
         "Accept": "text/html",

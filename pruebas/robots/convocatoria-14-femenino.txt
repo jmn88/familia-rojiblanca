@@ -1,0 +1,7 @@
+rival: Real Sociedad
+portada_desde: convocatoria-real-sociedad-sevilla-fc-femenino-2627
+origen: real
+nota: Contra ese rival solo está publicada la del femenino.
+esperado: nada
+motivo: todavia no esta publicada
+---

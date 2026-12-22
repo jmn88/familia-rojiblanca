@@ -1,0 +1,19 @@
+# Como escribe el club cada nombre = quien es en la plantilla. «nadie» es que NO
+# tiene que casar. Con «sin X» detras, se prueba con X fuera de la plantilla.
+Juan Iglesias = Iglesias
+Castrín = A. Castrín
+Andrés Castrín = A. Castrín
+Miguel Sierra = M. Sierra
+Sierra = M. Sierra
+Ure = Robbie Ure
+Isaac = Isaac Romero
+Félix = Félix Correia
+Agoume = Agoumé
+Adrián Pérez = Adrián
+Tamiou K. = Tamiou Kpebane
+Marc Scuri = Scuri
+Romero = nadie
+Rafa Romero = nadie | sin Rafa Romero
+Isaac Romero = nadie | sin Isaac Romero
+Toscano = nadie
+Gudelj = nadie

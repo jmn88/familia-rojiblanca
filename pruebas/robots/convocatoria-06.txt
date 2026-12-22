@@ -1,0 +1,6 @@
+rival: Deportivo
+noticia: convocatoria-deportivo-sevilla-laliga-2627
+origen: real
+esperado: Odysseas, Fran González, Rafa Romero, Iglesias, Carmona, Kike Salas, Iker Muñoz, Marcao, A. Castrín, Suazo, Julio Díaz, Agoumé, Guridi, Fofana, Manu Bueno, Kochorashvili, Félix Correia, M. Sierra, Ejuke, Alfon, Peque, Isaac Romero, Robbie Ure, Stassin
+---
+\u003cp\u003eLa lista de 24 citados la conforman: Odysseas, Fran González, Rafa Romero, Iglesias, Carmona, Kike Salas, Iker Muñoz, Marcao, Castrín, Suazo, Julio Díaz, Agoumé, Guridi, Fofana, Manu Bueno, Kochorashvili, Félix, Miguel Sierra, Ejuke, Alfon, Peque, Isaac, Robbie Ure y Stassin.\u003c/p\u003e
