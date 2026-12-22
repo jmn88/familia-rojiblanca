@@ -172,10 +172,11 @@ function camisetaSVG(dorsal, posicion, tipo = "") {
     <text x="27" y="36" fill="${tinta}">${tipo === "hueco" ? "+" : dorsal ?? "·"}</text></svg>`;
 }
 
-const LINEAS = ["DEL", "MED", "DEF", "POR"];
 const PUESTO = { POR: "Portero", DEF: "Defensa", MED: "Medio", DEL: "Delantero" };
 
-/* El once sobre el campo.
+const enX = x => `style="--x:${+(x * 100).toFixed(2)}"`;
+
+/* El once sobre el campo. Dónde va cada uno lo decide CAMPO (campo.js).
    'fuera'  son los que se dibujan en hueco y tachados: los que se han quedado sin
             convocar (siguen en la alineación, pero no pueden acertar) o, con la
             jornada puntuada, los que se fallaron.
@@ -184,29 +185,24 @@ const PUESTO = { POR: "Portero", DEF: "Defensa", MED: "Medio", DEL: "Delantero" 
             por esa posición. Es solo una ayuda: no se obliga a ninguna táctica. */
 function campoHTML(ids, { fuera = [], tocar = false, huecos = false, mini = false } = {}) {
   const js = (ids || []).map(jug).filter(Boolean);
-  const faltan = 11 - js.length;
-  return `<div class="campo${mini ? " mini" : ""}">${LINEAS.map(p => {
-    const linea = js.filter(j => j.posicion === p);
-    const hueco = huecos && faltan > 0 && linea.length < (p === "POR" ? 1 : 5);
-    return `<div class="linea">${linea.map(j => {
+  return `<div class="campo${mini ? " mini" : ""}">${CAMPO.colocar(js, huecos && js.length < 11).map(fila =>
+    `<div class="linea">${fila.map(({ j, hueco: p, x }) => {
+      if (p) return `<button type="button" class="ficha" ${enX(x)} data-hueco="${p}" aria-label="Elegir ${PUESTO[p].toLowerCase()}">${camisetaSVG("", p, "hueco")}<span>${PUESTO[p]}</span></button>`;
       const no = fuera.includes(j.id);
       const clase = `ficha${no ? " fuera" : ""}${tocar && S.nueva === j.id ? " nueva" : ""}`;
-      const dentro = `${camisetaSVG(j.dorsal, p, no ? "vacia" : "")}<span>${esc(j.nombre)}</span>`;
+      const dentro = `${camisetaSVG(j.dorsal, j.posicion, no ? "vacia" : "")}<span>${esc(j.nombre)}</span>`;
       return tocar
-        ? `<button type="button" class="${clase}" data-elegir="${j.id}" aria-label="Quitar a ${esc(j.nombre)}">${dentro}</button>`
-        : `<div class="${clase}">${dentro}</div>`;
-    }).join("")}${hueco
-      ? `<button type="button" class="ficha" data-hueco="${p}" aria-label="Elegir ${PUESTO[p].toLowerCase()}">${camisetaSVG("", p, "hueco")}<span>${PUESTO[p]}</span></button>`
-      : ""}</div>`;
-  }).join("")}</div>`;
+        ? `<button type="button" class="${clase}" ${enX(x)} data-elegir="${j.id}" aria-label="Quitar a ${esc(j.nombre)}">${dentro}</button>`
+        : `<div class="${clase}" ${enX(x)}>${dentro}</div>`;
+    }).join("")}</div>`).join("")}</div>`;
 }
 
 // Un campo vacío, de adorno: en el ordenador llena el escenario cuando no hay
 // ningún once que enseñar. En el móvil no sale.
 function campoAdornoHTML() {
-  const n = { DEL: 3, MED: 3, DEF: 4, POR: 1 };
-  return `<div class="solo-ancho" aria-hidden="true"><div class="campo">${LINEAS.map(p =>
-    `<div class="linea">${`<div class="ficha">${camisetaSVG("", p, "vacia")}</div>`.repeat(n[p])}</div>`).join("")}</div></div>`;
+  const nadie = ["DC", "EI", "MP", "ED", "MC", "MC", "LI", "DFC", "DFC", "LD"].map(pos1 => ({ pos1 }));
+  return `<div class="solo-ancho" aria-hidden="true"><div class="campo">${CAMPO.colocar([...nadie, { posicion: "POR" }]).map(fila =>
+    `<div class="linea">${fila.map(({ x }) => `<div class="ficha" ${enX(x)}>${camisetaSVG("", "", "vacia")}</div>`).join("")}</div>`).join("")}</div></div>`;
 }
 
 /* -------------------------------------------------------------- banquillo --- */
@@ -875,6 +871,8 @@ async function pintarAdmin() {
   const plantilla = S.estadoAdm.jugadores || [];
   const posiciones = elegida => POSICIONES.map(([c]) =>
     `<option value="${c}" ${elegida === c ? "selected" : ""}>${PUESTO[c]}</option>`).join("");
+  const sitios = (elegido, vacio) => [["", vacio], ...CAMPO.SITIOS].map(([c, t]) =>
+    `<option value="${c}" ${(elegido || "") === c ? "selected" : ""}>${t}</option>`).join("");
 
   v.innerHTML = pantalla(`
     <p class="sobre">Solo administrador</p>
@@ -989,11 +987,14 @@ async function pintarAdmin() {
     <div id="msg-part" aria-live="polite"></div>`)
 
   }${seccion("plantilla", "Plantilla", plantilla.filter(g => g.activo !== false).length, false, `
-    <p class="cuando">Al que se va, quítale «Activo»: no se borra, para que sus jornadas sigan bien. La posición solo sirve para dibujar el campo.</p>
+    <p class="cuando">Al que se va, quítale «Activo»: no se borra, para que sus jornadas sigan bien.</p>
+    <p class="cuando">Las posiciones solo sirven para dibujar el campo. Debajo de cada nombre van la preferida, a la izquierda, y la secundaria, a la derecha: solo se usa la secundaria si en la otra ya hay alguien. Sin ninguna, se coloca en el centro de su línea.</p>
     <div>${plantilla.map(g => `<div class="ficha-jug" data-jugador="${g.id}">
       <input class="j-dorsal" type="number" inputmode="numeric" value="${g.dorsal ?? ""}" aria-label="Dorsal de ${esc(g.nombre)}">
       <input class="j-nombre" value="${esc(g.nombre)}" aria-label="Nombre de ${esc(g.nombre)}">
-      <select class="j-pos" aria-label="Posición de ${esc(g.nombre)}">${posiciones(g.posicion)}</select>
+      <select class="j-pos" aria-label="Línea de ${esc(g.nombre)}">${posiciones(g.posicion)}</select>
+      <div class="sitios"><select class="j-pos1" aria-label="Posición preferida de ${esc(g.nombre)}" ${g.posicion === "POR" ? "disabled" : ""}>${sitios(g.pos1, "Sin preferida")}</select>
+      <select class="j-pos2" aria-label="Posición secundaria de ${esc(g.nombre)}" ${g.posicion === "POR" ? "disabled" : ""}>${sitios(g.pos2, "Sin secundaria")}</select></div>
       <label><input class="j-activo" type="checkbox" ${g.activo !== false ? "checked" : ""}
                     aria-label="${esc(g.nombre)} sigue en la plantilla"> Activo</label>
       <button class="menor" data-guardar-jugador="${g.id}">Guardar</button></div>`).join("")}</div>
@@ -1001,7 +1002,9 @@ async function pintarAdmin() {
     <div class="campos">
       <div><label for="adm-jd">Dorsal</label><input id="adm-jd" type="number" inputmode="numeric"></div>
       <div><label for="adm-jn">Nombre</label><input id="adm-jn"></div>
-      <div><label for="adm-jp">Posición</label><select id="adm-jp">${posiciones()}</select></div>
+      <div><label for="adm-jp">Línea</label><select id="adm-jp">${posiciones()}</select></div>
+      <div><label for="adm-jp1">Posición preferida</label><select id="adm-jp1">${sitios("", "Sin preferida")}</select></div>
+      <div><label for="adm-jp2">Posición secundaria</label><select id="adm-jp2">${sitios("", "Sin secundaria")}</select></div>
     </div>
     <div class="botones"><button id="btn-jugador">Añadir</button></div>
     <div id="msg-jug" aria-live="polite"></div>`)
@@ -1453,6 +1456,8 @@ document.addEventListener("click", async ev => {
         p_dorsal: $(".j-dorsal", fila).value === "" ? null : Number($(".j-dorsal", fila).value),
         p_nombre: $(".j-nombre", fila).value,
         p_posicion: $(".j-pos", fila).value,
+        p_pos1: $(".j-pos1", fila).value || null,
+        p_pos2: $(".j-pos2", fila).value || null,
         p_activo: $(".j-activo", fila).checked
       }, "#msg-jug");
       // en el propio botón: el mensaje queda al final de una lista larga y no se ve
@@ -1465,6 +1470,8 @@ document.addEventListener("click", async ev => {
         p_dorsal: $("#adm-jd").value === "" ? null : Number($("#adm-jd").value),
         p_nombre: $("#adm-jn").value,
         p_posicion: $("#adm-jp").value,
+        p_pos1: $("#adm-jp1").value || null,
+        p_pos2: $("#adm-jp2").value || null,
         p_activo: true
       }, "#msg-jug", "Jugador añadido.");
       if (r) { await cargarEstado(); await pintarAdmin(); }
@@ -1494,6 +1501,12 @@ document.addEventListener("change", async ev => {
   if (ev.target.id === "adm-sel-jornada") {
     elegirOnceAdmin(Number(ev.target.value));
     await pintarAdmin();
+  }
+  // un portero no tiene más sitio que la portería
+  const lin = ev.target.closest(".j-pos, #adm-jp");
+  if (lin) {
+    const caja = lin.closest(".ficha-jug, .campos");
+    for (const s of caja.querySelectorAll(".j-pos1, .j-pos2, #adm-jp1, #adm-jp2")) s.disabled = lin.value === "POR";
   }
   if (ev.target.id === "adm-sel-conv") {
     S.convJornada = Number(ev.target.value);

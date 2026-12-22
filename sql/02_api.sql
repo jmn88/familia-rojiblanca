@@ -74,7 +74,8 @@ set search_path = public, extensions, pg_temp as $$
       from participantes where activo),
     'jugadores', (
       select coalesce(json_agg(json_build_object(
-               'id', id, 'dorsal', dorsal, 'nombre', nombre, 'posicion', posicion, 'activo', activo)
+               'id', id, 'dorsal', dorsal, 'nombre', nombre, 'posicion', posicion,
+               'pos1', pos1, 'pos2', pos2, 'activo', activo)
              order by array_position(array['POR','DEF','MED','DEL'], posicion), dorsal), '[]'::json)
       -- Van TODOS, tambien los dados de baja, y con su marca 'activo' para que
       -- el selector los esconda. No es un descuido: el que se vende sigue
@@ -556,27 +557,43 @@ begin
   return json_build_object('ok', true);
 end $$;
 
+-- Cambia la firma (se le anaden los dos sitios del campo): hay que retirar la
+-- version antigua, o quedarian las dos.
+drop function if exists api_admin_jugador(uuid, int, int, text, text, boolean);
+
 create or replace function api_admin_jugador(
-  p_token uuid, p_id int, p_dorsal int, p_nombre text, p_posicion text, p_activo boolean)
+  p_token uuid, p_id int, p_dorsal int, p_nombre text, p_posicion text, p_activo boolean,
+  p_pos1 text default null, p_pos2 text default null)
 returns json language plpgsql security definer
 set search_path = public, extensions, pg_temp as $$
-declare v_id int;
+declare
+  v_id    int;
+  v_sitios text[] := array['LI','DFC','LD','MC','EI','MP','ED','DC'];
+  v_pos1  text := nullif(p_pos1, '');
+  v_pos2  text := nullif(p_pos2, '');
 begin
   if not f_es_admin(p_token) then return json_build_object('ok', false, 'error', 'No autorizado'); end if;
   if coalesce(trim(p_nombre), '') = '' then
     return json_build_object('ok', false, 'error', 'Falta el nombre');
   end if;
-  if p_posicion not in ('POR','DEF','MED','DEL') then
+  if p_posicion not in ('POR','DEF','MED','DEL')
+     or not (coalesce(v_pos1, 'DC') = any(v_sitios) and coalesce(v_pos2, 'DC') = any(v_sitios)) then
     return json_build_object('ok', false, 'error', 'Posicion no valida');
   end if;
 
+  -- el portero solo tiene un sitio; y la secundaria, sin preferida o repetida, no dice nada
+  if p_posicion = 'POR' then v_pos1 := null; v_pos2 := null; end if;
+  if v_pos1 is null then v_pos1 := v_pos2; v_pos2 := null; end if;
+  if v_pos2 = v_pos1 then v_pos2 := null; end if;
+
   if p_id is null then
-    insert into jugadores (dorsal, nombre, posicion, activo)
-    values (p_dorsal, trim(p_nombre), p_posicion, coalesce(p_activo, true))
+    insert into jugadores (dorsal, nombre, posicion, pos1, pos2, activo)
+    values (p_dorsal, trim(p_nombre), p_posicion, v_pos1, v_pos2, coalesce(p_activo, true))
     returning id into v_id;
   else
     update jugadores set dorsal = p_dorsal, nombre = trim(p_nombre),
-                         posicion = p_posicion, activo = coalesce(p_activo, true)
+                         posicion = p_posicion, pos1 = v_pos1, pos2 = v_pos2,
+                         activo = coalesce(p_activo, true)
      where id = p_id returning id into v_id;
   end if;
   return json_build_object('ok', true, 'id', v_id);

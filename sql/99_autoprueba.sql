@@ -749,6 +749,26 @@ begin
     fallos := fallos || E'\n- deja alinear a un jugador dado de baja';
   end if;
 
+  -- ------------------------------------------------- el sitio en el campo
+  r := api_admin_jugador(v_adm, null, 98, 'ZZ Sitio', 'DEF', true, 'LI', 'DFC');
+  v_n := (r->>'id')::int;
+  if not exists (select 1 from json_array_elements(api_estado(v_tok)->'jugadores') x
+                  where (x->>'id')::int = v_n and x->>'pos1' = 'LI' and x->>'pos2' = 'DFC') then
+    fallos := fallos || E'\n- la posicion preferida y la secundaria no se guardan o no llegan a la web';
+  end if;
+  r := api_admin_jugador(v_adm, v_n, 98, 'ZZ Sitio', 'DEF', true, 'ZZ', null);
+  if (r->>'ok')::boolean then
+    fallos := fallos || E'\n- acepta un sitio del campo que no existe';
+  end if;
+  r := api_admin_jugador(v_adm, v_n, 98, 'ZZ Sitio', 'DEF', true, '', 'LD');
+  if not exists (select 1 from jugadores where id = v_n and pos1 = 'LD' and pos2 is null) then
+    fallos := fallos || E'\n- con solo la secundaria puesta, no pasa a ser la preferida';
+  end if;
+  r := api_admin_jugador(v_adm, v_n, 98, 'ZZ Sitio', 'POR', true, 'LI', 'LD');
+  if not exists (select 1 from jugadores where id = v_n and pos1 is null and pos2 is null) then
+    fallos := fallos || E'\n- a un portero le deja puesto un sitio de jugador de campo';
+  end if;
+
   -- ----------------------------------------------------------- resultado
   if fallos = '' then
     raise exception E'AUTOPRUEBA: TODO CORRECTO. Nada de lo creado en la prueba se ha guardado.';

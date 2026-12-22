@@ -119,7 +119,8 @@ navegador.
   a quién se le avisa por correo cuando llega una.
 - **Participantes**: alta y reinicio de PIN, y quién tiene avisos por correo
   (solo la pista, `j***@gmail.com`: el administrador tampoco lo ve entero).
-- **Plantilla**: altas, bajas, dorsales y posiciones.
+- **Plantilla**: altas, bajas, dorsales, línea (defensa, medio…) y el sitio
+  preferido y secundario de cada uno en el campo.
 
 ## Decisiones ya tomadas (no volver a preguntarlas)
 
@@ -150,6 +151,17 @@ navegador.
   puede acertar. El amarillo albero queda para cifras clave, porteros y avisos.
 - **Los huecos del campo son una ayuda, no una táctica**: siguen valiendo once
   jugadores cualesquiera.
+- **Cada jugador tiene un sitio preferido y otro secundario** (`jugadores.pos1` y
+  `pos2`; petición del usuario, 21 de diciembre de 2026: los extremos salían de
+  mediocentros). La línea (POR/DEF/MED/DEL) sigue para ordenar y filtrar; dónde se
+  dibuja lo decide `app/campo.js`, el mismo para la web y la imagen. Va al preferido
+  salvo que esté ocupado y en el secundario haga más falta; sin sitio puesto, al
+  centro de su línea. Solo dibujo: **ni puntúa ni impide ningún once**.
+- **La propuesta de sitios la pone `03_datos.sql` una sola vez** (lo recuerda
+  `config.sitios_puestos`), sacada de FotMob y FutbolFantasy. Desde ahí manda Admin:
+  no la conviertas en algo que se repita, o pisaría lo que él corrija.
+- **El círculo del campo acaba antes del primer nombre**: con cinco filas lo cruzaba
+  y parecía tachado, que aquí significa «falló».
 - La letra (Sofia Sans) viene de Google Fonts; si no carga, se usa la del sistema.
 - **La imagen de WhatsApp lleva el mismo diseño** (`app/resumen.js`). La forma de
   la camiseta y los colores están escritos dos veces, ahí y en `camisetaSVG` /
@@ -477,6 +489,7 @@ app/config.js         URL y clave de Supabase
 app/api.js            llamadas RPC a la base de datos
 app/demo.js           base de datos falsa, solo para demo.html
 app/convocatoria.js   lee la foto de la convocatoria (imagen -> lista de jugadores)
+app/campo.js          decide dónde va cada jugador en el campo (web e imagen)
 app/resumen.js        dibuja el resumen de la jornada como imagen (para WhatsApp)
 app/app.js            toda la lógica de la interfaz
 robot/comun.py        pedir páginas del club y casar nombres con la plantilla
@@ -836,6 +849,13 @@ de dar de baja a Oso hubo que arreglar que `api_estado` escondía a los jugadore
 inactivos: ver la trampa de las bajas, más arriba.
 
 ## Pendiente
+
+- **Los sitios en el campo, en la rama `posiciones-en-el-campo`**, pendiente de que
+  el usuario fusione el PR. Probado en la demo (móvil y ordenador) y con la imagen de
+  la jornada 17 real. Sin probar: el SQL, que aquí no hay PostgreSQL (la autoprueba
+  lleva cuatro comprobaciones nuevas). Al fusionar, mirar que «Aplicar SQL» quede en
+  verde y que Admin → Plantilla guarde. Sin sitio propuesto, porque no se encontró:
+  Iker Muñoz, Tamiou Kpebane, Manuel Ángel, Jesús Cruz, Edu Altozano, Ibra Sow y Scuri.
 
 - **Del rediseño quedan tres cosas por ver**: la web en un móvil de verdad (incluida
   la hoja de compartir), entrar y guardar un once contra la base de datos real, y la

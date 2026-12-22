@@ -125,7 +125,8 @@ begin
     -- la plantilla entera (tambien los de baja: puede haber alineaciones con ellos)
     'jugadores', (
       select coalesce(json_agg(json_build_object(
-               'id', id, 'nombre', nombre, 'dorsal', dorsal, 'posicion', posicion, 'activo', activo)
+               'id', id, 'nombre', nombre, 'dorsal', dorsal, 'posicion', posicion,
+               'pos1', pos1, 'pos2', pos2, 'activo', activo)
              order by id), '[]'::json)
         from jugadores),
     'filas',   v_filas,
