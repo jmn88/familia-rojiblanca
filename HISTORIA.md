@@ -42,6 +42,10 @@ ya borradas, y las tres salieron en rojo con su motivo: 9 aciertos dando 20 punt
 una tabla nueva sin RLS, y una función a la que se le cambia el tipo de lo que
 devuelve, que desde cero funciona y solo falla encima de lo que ya hay.
 
+Fusionado ese mismo día (PR #31), con la prueba en verde dentro del propio PR. Hizo
+falta que saltara también con `pull_request`: solo con `push`, un último commit que
+no toque el SQL deja el PR sin tic.
+
 ## La convocatoria: las frases de las jornadas 1 a 3
 
 - **El club no presenta la convocatoria dos veces igual, así que no dependas de
