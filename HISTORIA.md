@@ -10,6 +10,19 @@ manda `CLAUDE.md`.
 
 Lo nuevo se añade arriba, con su fecha.
 
+## 22 de diciembre de 2026: segunda vuelta al diseño
+
+Rama `vuelta-al-diseno`. Se probó en el navegador del ordenador, imitando móviles
+(390 × 760 y 360 × 640) y en tamaños de escritorio, en claro y en oscuro:
+
+- Con la demo: entrar (primera vez, PIN malo y PIN bueno), pregunta de los correos,
+  elegir, completar, enviar, deshacer, salir, no convocados, hora sin confirmar, cierre
+  por reloj, poner el once desde Admin y generar la imagen.
+- Con los datos reales, solo mirando y sin guardar nada: las tres pestañas. La imagen
+  se generó para las 17 jornadas y también como la hace el robot (JPEG, 101 KB).
+- Sin probar: un móvil de verdad, guardar contra la base de datos real, la hoja de
+  compartir del teléfono y el correo con la imagen nueva.
+
 ## 22 de diciembre de 2026: el examen de los robots
 
 Se recuperaron de la web del club las 17 convocatorias y los 17 directos de LaLiga

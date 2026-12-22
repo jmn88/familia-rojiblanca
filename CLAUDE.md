@@ -70,16 +70,20 @@ Trabaja como se ha trabajado hasta ahora, que ha funcionado bien:
 
 ## Qué sabe hacer la web hoy
 
-Cuatro pestañas. Todo lo que importa lo comprueba la base de datos, no el
+Tres pestañas, y Admin aparte: se entra desde el botón con tu nombre, arriba a la
+derecha, o desde el enlace de la pantalla de entrar. Todo lo que importa lo comprueba la base de datos, no el
 navegador.
 
 ### Mi once (en el código, `alineacion`)
-- Entrar tocando tu nombre y con un PIN de 4 dígitos. El primero que
-  escribes queda fijado como el tuyo.
+- Entrar en dos pasos: tocas tu nombre y escribes tu PIN de 4 dígitos. Con el cuarto
+  se entra solo; la primera vez hay que pulsar un botón, porque ese PIN se queda fijado.
 - **Pedir entrar**: quien no esté en la lista puede solicitarlo desde esa misma
   pantalla (nombre, PIN y correo si quiere avisos). No entra hasta que Jesús lo
   aprueba, y a él le llega un correo. Ver «Decisiones».
-- Elegir 11 jugadores de la plantilla, con el once dibujado sobre un campo.
+- Elegir 11 jugadores de la plantilla, con el once dibujado sobre un campo. En el móvil
+  cabe todo sin bajar: campo, tira de jugadores por líneas y botón de enviar.
+- **Empezar o completar con tu último once** (el de las últimas cuatro jornadas
+  cerradas), y «Deshacer» si has cambiado algo sin enviarlo.
 - Se puede cambiar las veces que haga falta hasta el cierre; vale la última
   versión guardada.
 - Si hay convocatoria cargada, los no convocados salen tachados y no se pueden
@@ -87,8 +91,8 @@ navegador.
   alineación sigue contando, ver «Decisiones»).
 - Cuenta atrás hasta el cierre, y aviso si LaLiga aún no ha confirmado la hora.
 - **Avisos por correo**: la primera vez que entras se te pregunta si los
-  quieres (con un «Ahora no» que no vuelve a insistir). Después, la tarjeta se
-  queda al final para cambiar el correo, apagarlo o borrarlo. Hay tres clases de
+  quieres (con un «Ahora no» que no vuelve a insistir). Después, se
+  cambia, se apaga o se borra tocando tu nombre. Hay tres clases de
   aviso: cuando se conoce la convocatoria, cuando faltan 3 horas y no has
   enviado, y los resultados de la jornada (con la imagen del resumen adjunta).
   Ver «Los robots» y «Decisiones».
@@ -97,17 +101,19 @@ navegador.
 - Antes del cierre: solo se ve **quién ha enviado ya**, nunca qué.
 - Al cerrarse se revelan todos los onces, con **a qué hora envió cada uno** su
   alineación y, si la retocó, cuándo fue el último cambio.
-- Con el once oficial puesto: aciertos, puntos y clasificación del día.
+- Con el once oficial puesto: un titular con quién gana, el once con **cuántos pusieron a
+  cada jugador**, y la gente agrupada por puntos, con a quién falló cada uno. Tocando un
+  nombre se ve su once.
 - **Compartir el resumen**: con la jornada puntuada, un botón genera una imagen
-  para el grupo de WhatsApp (ganador, el once sobre el campo, clasificación del
-  día con la barra de aciertos y a quién falló cada uno, y la general con flechas
-  de quién sube y baja). En el móvil abre la hoja de compartir; en
+  para el grupo de WhatsApp (lo mismo que se ve en la
+  pantalla, más la general con la distancia al líder y quién sube y baja). En el móvil abre la hoja de compartir; en
   el ordenador descarga el PNG. Ver «Decisiones».
 - Solo se listan las jornadas ya cerradas y el próximo partido.
 
 ### General
-- Clasificación acumulada, quién sube y baja, gráfica de la temporada (tocando un
-  nombre se destaca su línea) y tabla jornada a jornada.
+- Clasificación acumulada, quién sube y baja, plenos y media de aciertos, un cuadro de
+  color por jornada y la gráfica de **a cuántos puntos del líder** ha ido cada uno
+  (tocando un nombre se destaca su línea). La tabla jornada a jornada, plegada debajo.
 - Empates mostrados como tales (1, 1, 3…), sin criterio de desempate.
 
 ### Admin (solo Jesús, con contraseña propia)
@@ -154,6 +160,14 @@ navegador.
   partido y el campo, quién gana, quién va líder), y `hoja`, donde se hace o se lee
   lo demás. En el móvil van uno debajo del otro, con el menú abajo; en el
   ordenador, lado a lado. Los monta `pantalla()` en `app.js`.
+- **Segunda vuelta** (22 de diciembre de 2026, aprobada sobre borrador): Admin sale del
+  menú, porque ocupaba un sitio para una sola persona; los avisos y salir van en la
+  ficha de tu nombre (`<dialog id="cuenta">`); y «Mi once» cabe en una pantalla de móvil
+  (`.encaja`). Si añades algo a «Mi once», mira que siga cabiendo a 390 × 760. En móviles
+  bajitos (360 × 640), o con un aviso amarillo, se desplaza un poco: está asumido.
+- **El campo va en perspectiva** (`cesped`, `medio`, `enCampo`), en la web y en la imagen.
+- **«Mi once» no se repinta al elegir**: `refrescarOnce()` toca solo lo que cambia, para no
+  perder el foco ni el sitio de la tira.
 - **El campo es rojo, no verde**, y los jugadores son camisetas (`camisetaSVG`): es
   lo que hace la web reconocible. Camiseta hueca y nombre tachado = falló, o no
   puede acertar. El amarillo albero queda para cifras clave, porteros y avisos.
@@ -172,8 +186,9 @@ navegador.
   y parecía tachado, que aquí significa «falló».
 - La letra (Sofia Sans) viene de Google Fonts; si no carga, se usa la del sistema.
 - **La imagen de WhatsApp lleva el mismo diseño** (`app/resumen.js`). La forma de
-  la camiseta y los colores están escritos dos veces, ahí y en `camisetaSVG` /
-  `estilos.css`: si cambias unos, cambia los otros.
+  la camiseta, el campo y los colores están escritos dos veces, ahí y en `app.js` /
+  `estilos.css`: si cambias unos, cambia los otros. El titular y la frase, en cambio,
+  salen de un solo sitio para las dos: `RESUMEN.relato()`.
 
 ### Reglas del concurso
 - **Alineación**: 11 jugadores libres de la plantilla, sin validar posiciones. Se
@@ -289,8 +304,11 @@ navegador.
   un borrador, 21 de diciembre de 2026): arriba, en rojo, quién gana y el campo;
   debajo, la jornada y la general lado a lado (~1,2 de alto por cada 1 de ancho).
   Si añades algo, que no vuelva a estirarse.
-- **Con más de tres ganadores el titular los cuenta** («Empate entre 6») y los
-  nombres van debajo: pasa a menudo y antes salían cortados con «…».
+- **Con muchos ganadores el titular los cuenta** («Seis empatan a 25»): pasa a menudo, y
+  con los nombres salía cortado.
+- **El número de cada camiseta es cuántos lo pusieron**, y en amarillo si no fue nadie
+  (22 de diciembre de 2026; el usuario la vio dibujada antes de decir que sí). Sustituye a
+  las barras de aciertos: cuenta algo de la jornada que la lista no dice.
 - **Sin emojis ni símbolos raros**: dependen de las letras de cada equipo, y en el
   correo el «＝» de la general llegaba como un cuadradito. Camisetas y flechas se
   dibujan.
@@ -498,7 +516,7 @@ seguridad no puede depender del navegador**:
 Ficheros:
 
 ```
-index.html            la web (4 pestañas: Mi once, Jornada, General, Admin)
+index.html            la web (Mi once, Jornada, General y, aparte, Admin)
 demo.html             la misma web con datos de ejemplo y sin base de datos
 app/config.js         URL y clave de Supabase
 app/api.js            llamadas RPC a la base de datos
@@ -574,6 +592,10 @@ ejecución deshace ese fichero entero.
   estilo viejo guardado y se ve rota: pasó al probar el rediseño, y a los
   participantes les habría pasado al publicarlo.
 
+- **La demo y la web de verdad comparten el almacén del navegador** (misma dirección): la
+  sesión de mentira de `demo.html` se colaba en la de verdad y la dejaba en blanco. Ahora
+  la demo guarda con claves `fr_demo_*` y la web tira cualquier sesión que empiece por
+  `demo-`. Si guardas algo nuevo en el navegador, que la demo use otra clave.
 - **El club no escribe dos veces igual: no dependas de sus frases.** Ni en la
   convocatoria, ni en el once, ni en el título de la noticia; casi todos los
   fallos de los robots han venido de ahí. En los tres casos se busca por el
@@ -730,8 +752,8 @@ ejecución deshace ese fichero entero.
 
 ## Estado actual
 
-Al día a 22 de diciembre de 2026. **Todo lo descrito arriba está en producción**;
-cuándo se estrenó cada cosa y qué se comprobó está en `HISTORIA.md`.
+Al día a 22 de diciembre de 2026. **Todo lo descrito arriba está en producción**,
+salvo la segunda vuelta al diseño si la rama `vuelta-al-diseno` sigue sin fusionar; cuándo se estrenó cada cosa y qué se comprobó está en `HISTORIA.md`.
 
 - Los robots de la convocatoria, el once, los resultados, los avisos y el horario
   van solos y han funcionado con partidos de verdad.
@@ -748,9 +770,9 @@ cuándo se estrenó cada cosa y qué se comprobó está en `HISTORIA.md`.
   Manuel Ángel, Jesús Cruz, Edu Altozano, Ibra Sow y Scuri. Repasar también
   M. Sierra (banda supuesta), Adrián (se supuso Adrián Pérez) y las secundarias de
   Kike Salas y Oso, que no venían de ninguna fuente.
-- **Del rediseño**: ver la web en un móvil de verdad (incluida la hoja de
-  compartir), entrar y guardar un once contra la base de datos real, y ver la imagen
-  nueva dibujada en GitHub. Esto último, sin molestar a nadie: lanzar «Resultados
+- **Del rediseño y su segunda vuelta**: ver la web en un móvil de verdad (el teclado del
+  PIN, la tira de jugadores y la hoja de compartir), entrar y guardar un once contra la
+  base de datos real, y ver la imagen nueva dibujada en GitHub. Esto último, sin molestar a nadie: lanzar «Resultados
   por correo» con el número de una jornada ya jugada.
 - **Avisar en Admin cuando la convocatoria venga incompleta**: nombres que no casan
   con la plantilla, o menos nombres de los que el club dice que cita.
