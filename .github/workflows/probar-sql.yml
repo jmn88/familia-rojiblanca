@@ -1,7 +1,7 @@
 # Prueba el SQL ANTES de fusionarlo, en una base de datos de usar y tirar.
 #
-# Se dispara solo al subir a cualquier rama que no sea main un cambio en sql/ (o
-# en estas pruebas), y el resultado sale en el PR: tic verde o aspa roja, con el
+# Se dispara solo con cualquier cambio en sql/ (o en estas pruebas) que no este
+# todavia en main, y el resultado sale en el PR: tic verde o aspa roja, con el
 # motivo escrito. Tambien se puede lanzar a mano desde Actions.
 #
 # No toca Supabase ni usa ningun secret: el PostgreSQL nace y muere con esta
@@ -9,7 +9,17 @@
 
 name: Probar el SQL
 
+# Por que salta con las dos cosas:
+#   push          da el resultado antes de abrir el PR
+#   pull_request  mira los ficheros del PR entero y lo prueba ya mezclado con
+#                 main. Sin el, un ultimo commit que solo tocara el README
+#                 dejaria el PR sin tic.
 on:
+  pull_request:
+    paths:
+      - 'sql/**'
+      - 'pruebas/**'
+      - '.github/workflows/probar-sql.yml'
   push:
     branches-ignore: [main, resumenes]
     paths:
