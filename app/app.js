@@ -2,9 +2,17 @@
    El servidor es quien manda: aquí solo se pinta. El PIN y la hora de cierre se
    comprueban en la base de datos, así que tocar esta página no sirve de nada. */
 
+// La demo guarda sus sesiones aparte: comparte dirección con la web de verdad, y
+// una sesión de mentira la dejaba sin poder conectar.
+const CLAVE_SESION = API.demo ? "fr_demo_token" : "fr_token";
+const CLAVE_ADMIN  = API.demo ? "fr_demo_admin" : "fr_admin";
+if (!API.demo) for (const k of [CLAVE_SESION, CLAVE_ADMIN]) {
+  if (/^demo-/.test(localStorage.getItem(k) || "")) localStorage.removeItem(k);
+}
+
 const S = {
-  token:      localStorage.getItem("fr_token") || null,
-  adminToken: localStorage.getItem("fr_admin") || null,
+  token:      localStorage.getItem(CLAVE_SESION) || null,
+  adminToken: localStorage.getItem(CLAVE_ADMIN) || null,
   estado:     null,   // api_estado con la sesión del participante
   estadoAdm:  null,   // api_estado con la sesión de admin (incluye jugadores dados de baja)
   skew:       0,      // diferencia entre el reloj del servidor y el del móvil
@@ -31,13 +39,14 @@ const S = {
   generalPromesa: null, // la general, pedida por adelantado para el resumen
   general:    null,   // lo último que devolvió api_general en la pestaña General
   foco:       null,   // de quién es la línea destacada en la gráfica
-  filtro:     "",     // posición que enseña el banquillo ("" = todos)
+  ultimo:     null,   // { numero, picks }: el último once que enviaste, para repetirlo
   nueva:      null,   // la camiseta recién puesta, para que caiga al campo una sola vez
   entrando:   null,   // el nombre tocado en la pantalla de entrar
+  avisosVisto: false, // ya se ha preguntado por los avisos en esta visita
   abiertas:   new Set() // apartados de Admin desplegados, que cada repintado los cerraría
 };
 
-const POSICIONES = [["POR", "Porteros"], ["DEF", "Defensas"], ["MED", "Centrocampistas"], ["DEL", "Delanteros"]];
+const POSICIONES = [["POR", "Porteros"], ["DEF", "Defensas"], ["MED", "Medios"], ["DEL", "Delanteros"]];
 
 /* ------------------------------------------------------------- utilidades --- */
 
@@ -78,22 +87,20 @@ const cuandoHTML = j => `${fechaLarga(j.kickoff)} a las ${hora(j.kickoff)}`
   + (sinHora(j) ? ` <span class="tentativa">hora sin confirmar</span>` : "");
 
 // La cuenta atrás hasta el cierre. La misma función sirve para pintarla y para
-// el tic de cada segundo, que solo cambia lo de dentro.
+// el tic de cada segundo, que solo cambia la cifra.
 function cuenta(cierre) {
   const ms = new Date(cierre).getTime() - ahora().getTime();
-  if (ms <= 0) return { clase: "cerrada", html: "Plazo cerrado" };
+  if (ms <= 0) return { clase: "cerrada", texto: "Plazo cerrado" };
   const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24,
         m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60;
-  const partes = [[h, h === 1 ? "hora" : "horas"], [m, "min"], [s, "seg"]];
-  if (d) partes.unshift([d, d === 1 ? "día" : "días"]);
   return {
     clase: ms < 36e5 ? "urgente" : "",
-    html: partes.map(([n, t]) => `<div><b>${String(n).padStart(2, "0")}</b>${t}</div>`).join("")
+    texto: d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min ${String(s).padStart(2, "0")} s`
   };
 }
 function relojHTML(cierre) {
-  const { clase, html } = cuenta(cierre);
-  return `<div class="reloj ${clase}" role="timer" aria-label="Tiempo hasta el cierre" data-cierre="${cierre}">${html}</div>`;
+  const { clase, texto } = cuenta(cierre);
+  return `<p class="reloj ${clase}" role="timer" data-cierre="${cierre}"><b>${texto}</b><span>cierra a las ${hora(cierre)}</span></p>`;
 }
 
 // <input type="datetime-local"> quiere la hora del reloj del propio móvil
@@ -104,6 +111,14 @@ function paraInputFecha(iso) {
 
 function aviso(texto, tipo = "") {
   return texto ? `<div class="aviso ${tipo}">${esc(texto)}</div>` : "";
+}
+
+// Un mensaje breve que se va solo, para lo que ya ha salido bien.
+let relojNota;
+function nota(texto) {
+  $("#nota").textContent = texto;
+  clearTimeout(relojNota);
+  relojNota = setTimeout(() => { $("#nota").textContent = ""; }, 5000);
 }
 
 /* Bloquea el boton mientras se habla con el servidor: con conexion lenta se
@@ -139,21 +154,26 @@ const cargandoHTML = () => pantalla("", `<p class="cargando">Cargando…</p>`);
 
 const enumerar = nombres => new Intl.ListFormat("es", { type: "conjunction" }).format(nombres);
 
-// el partido en grande, con el de casa arriba
-function partidoHTML(j) {
-  const rival = esc(j.rival);
-  return `<p class="sobre">Jornada ${j.numero}, ${cuandoHTML(j)}</p>
-    <h1 class="vs">${j.en_casa ? `Sevilla<br>${rival}` : `${rival}<br>Sevilla`}</h1>`;
+// el partido y, a su derecha, la cuenta atrás
+function partidoHTML(j, reloj = true) {
+  return `<div class="partido"><div>
+      <p class="sobre">Jornada ${j.numero}, ${fmt(j.kickoff, { weekday: "short", day: "numeric", month: "short" }).replace(",", "")}, ${hora(j.kickoff)}${
+        sinHora(j) ? ` <span class="tentativa">hora sin confirmar</span>` : ""}</p>
+      <h1 class="vs">${rotulo(j)}</h1></div>${reloj ? relojHTML(j.cierre)
+      : `<p class="reloj cerrada"><b>Plazo cerrado</b></p>`}</div>`;
 }
 
+// las cifras de un titular, en albero
+const conCifras = texto => esc(texto).replace(/\d+/g, "<b>$&</b>");
+
 const inicial = nombre => `<span class="inicial" aria-hidden="true">${esc(nombre.trim()[0] || "·")}</span>`;
-const marcaTu = id => id === S.sesion?.participante_id ? `<span class="tu">tú</span>` : "";
+const marcaTu = id => id === S.sesion?.participante_id ? ` <span class="tu">tú</span>` : "";
 
 function baremoHTML() {
   return `<div><h2>Cómo se puntúa</h2><div class="baremo">${
-    [["11", 100], ["10", 50], ["9", 25], ["8", 10], ["7", 5], ["6", 1], ["5 o menos", 0]]
-      .map(([a, p]) => `<div><b>${p}</b>con ${a}</div>`).join("")}</div>
-    <p class="cuando sub">Puntos según los aciertos de tu once.</p></div>`;
+    [["11", 100], ["10", 50], ["9", 25], ["8", 10], ["7", 5], ["6", 1], ["0 a 5", 0]]
+      .map(([a, p]) => `<div class="p${p}"><b>${p}</b>${a}</div>`).join("")}</div>
+    <p class="cuando sub">Arriba, los puntos; debajo, los aciertos que hacen falta.</p></div>`;
 }
 
 /* ------------------------------------------------------------------ campo --- */
@@ -165,8 +185,8 @@ function camisetaSVG(dorsal, posicion, tipo = "") {
   const tinta = tipo ? "#fff" : portero ? "#1f1114" : "#c4102c";
   const forma = "M18 4 6 9 1 22l9 4 4-5v26h26V21l4 5 9-4-5-13-12-5q-9 8-18 0Z";
   return `<svg class="cam" viewBox="0 0 54 50" aria-hidden="true">${tipo
-    ? `<path d="${forma}" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"${tipo === "hueco" ? ` stroke-dasharray="4 4"` : ""}/>`
-    : `<path d="${forma}" fill="${portero ? "#f4b934" : "#fff"}"/>
+    ? `<path d="${forma}" fill="#8e0a1f" fill-opacity=".35" stroke="#fff" stroke-width="2" stroke-linejoin="round"${tipo === "hueco" ? ` stroke-dasharray="4 4"` : ""}/>`
+    : `<ellipse class="sombra" cx="31" cy="48" rx="21" ry="4.5"/><path d="${forma}" fill="${portero ? "#f4b934" : "#fff"}"/>
        <path d="M34 5v42h6V21l4 5 9-4-5-13-12-5Z" fill="#1f1114" opacity=".09"/>
        <path d="M18 4q9 8 18 0M1.8 20l9 4M52.2 20l-9 4" fill="none" stroke="${tinta}" stroke-width="3"/>`}
     <text x="27" y="36" fill="${tinta}">${tipo === "hueco" ? "+" : dorsal ?? "·"}</text></svg>`;
@@ -174,59 +194,92 @@ function camisetaSVG(dorsal, posicion, tipo = "") {
 
 const PUESTO = { POR: "Portero", DEF: "Defensa", MED: "Medio", DEL: "Delantero" };
 
-const enX = x => `style="--x:${+(x * 100).toFixed(2)}"`;
+/* El campo, en perspectiva: más estrecho por arriba, y las franjas crecen hacia
+   quien mira. Las mismas medidas están en campo() de resumen.js: si cambias unas,
+   cambia las otras. */
+const medio = y => 37 + 13 * y;       // medio ancho a cada altura (0 arriba, 1 abajo)
+const cesped = (() => {
+  const franjas = [0, .085, .18, .285, .40, .525, .66, .82, 1];
+  const tr = (a, b, k = 1) => `${50 - medio(a) * k} ${a * 100}L${50 + medio(a) * k} ${a * 100}L${50 + medio(b) * k} ${b * 100}L${50 - medio(b) * k} ${b * 100}Z`;
+  const raya = `fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" vector-effect="non-scaling-stroke"`;
+  return `<svg class="cesped" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${franjas.slice(1).map((b, i) =>
+    `<path d="M${tr(franjas[i], b)}" fill="${i % 2 ? "#c9142f" : "#b30c26"}"/>`).join("")}
+    <path d="M${tr(0, 1)}" ${raya}/><path d="M37 0C37 6.5 63 6.5 63 0" ${raya}/><path d="M${tr(.83, 1, .56)}" ${raya}/></svg>`;
+})();
+
+// dónde va una ficha: x viene de CAMPO (0 a 1); lo de más cerca, algo más grande
+function enCampo(x, fila, filas) {
+  const y = filas === 1 ? .5 : .1 + fila / (filas - 1) * .785;
+  return `style="left:${(50 + (x - .5) * 1.86 * medio(y)).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;--s:${(.88 + .2 * y).toFixed(2)}"`;
+}
 
 /* El once sobre el campo. Dónde va cada uno lo decide CAMPO (campo.js).
-   'fuera'  son los que se dibujan en hueco y tachados: los que se han quedado sin
-            convocar (siguen en la alineación, pero no pueden acertar) o, con la
-            jornada puntuada, los que se fallaron.
-   'tocar'  convierte cada camiseta en un botón que la quita.
-   'huecos' enseña dónde faltan jugadores; al tocar uno se filtra el banquillo
-            por esa posición. Es solo una ayuda: no se obliga a ninguna táctica. */
-function campoHTML(ids, { fuera = [], tocar = false, huecos = false, mini = false } = {}) {
+   'fuera'   son los que se dibujan en hueco y tachados: los que se han quedado sin
+             convocar (siguen en la alineación, pero no pueden acertar) o, con la
+             jornada puntuada, los que se fallaron.
+   'tocar'   convierte cada camiseta en un botón que la quita.
+   'huecos'  enseña dónde faltan jugadores; al tocar uno se va a los de esa línea.
+             Es solo una ayuda: no se obliga a ninguna táctica.
+   'cuantos' (id -> número) pone en cada camiseta cuántos eligieron a ese jugador. */
+function campoHTML(ids, { fuera = [], tocar = false, huecos = false, cuantos = null } = {}) {
   const js = (ids || []).map(jug).filter(Boolean);
-  return `<div class="campo${mini ? " mini" : ""}">${CAMPO.colocar(js, huecos && js.length < 11).map(fila =>
-    `<div class="linea">${fila.map(({ j, hueco: p, x }) => {
-      if (p) return `<button type="button" class="ficha" ${enX(x)} data-hueco="${p}" aria-label="Elegir ${PUESTO[p].toLowerCase()}">${camisetaSVG("", p, "hueco")}<span>${PUESTO[p]}</span></button>`;
-      const no = fuera.includes(j.id);
-      const clase = `ficha${no ? " fuera" : ""}${tocar && S.nueva === j.id ? " nueva" : ""}`;
-      const dentro = `${camisetaSVG(j.dorsal, j.posicion, no ? "vacia" : "")}<span>${esc(j.nombre)}</span>`;
-      return tocar
-        ? `<button type="button" class="${clase}" ${enX(x)} data-elegir="${j.id}" aria-label="Quitar a ${esc(j.nombre)}">${dentro}</button>`
-        : `<div class="${clase}" ${enX(x)}>${dentro}</div>`;
-    }).join("")}</div>`).join("")}</div>`;
+  const filas = CAMPO.colocar(js, huecos && js.length < 11);
+  return `<div class="campo">${cesped}${filas.flatMap((fila, i) => fila.map(({ j, hueco: p, x }) => {
+    const donde = enCampo(x, i, filas.length);
+    if (p) return `<button type="button" class="ficha" ${donde} data-linea="${p}" aria-label="Elegir ${PUESTO[p].toLowerCase()}">${camisetaSVG("", p, "hueco")}<span>${PUESTO[p]}</span></button>`;
+    const no = fuera.includes(j.id), n = cuantos ? cuantos(j.id) : null;
+    const clase = `ficha${no ? " fuera" : ""}${tocar && S.nueva === j.id ? " nueva" : ""}`;
+    const dentro = `${camisetaSVG(j.dorsal, j.posicion, no ? "vacia" : "")}<span>${esc(j.nombre)}</span>${
+      cuantos ? `<i class="cuantos${n ? "" : " cero"}">${n}</i>` : ""}`;
+    return tocar
+      ? `<button type="button" class="${clase}" ${donde} data-elegir="${j.id}" aria-label="Quitar a ${esc(j.nombre)}">${dentro}</button>`
+      : `<div class="${clase}" ${donde}>${dentro}</div>`;
+  })).join("")}</div>`;
 }
 
 // Un campo vacío, de adorno: en el ordenador llena el escenario cuando no hay
 // ningún once que enseñar. En el móvil no sale.
 function campoAdornoHTML() {
   const nadie = ["DC", "EI", "MP", "ED", "MC", "MC", "LI", "DFC", "DFC", "LD"].map(pos1 => ({ pos1 }));
-  return `<div class="solo-ancho" aria-hidden="true"><div class="campo">${CAMPO.colocar([...nadie, { posicion: "POR" }]).map(fila =>
-    `<div class="linea">${fila.map(({ x }) => `<div class="ficha" ${enX(x)}>${camisetaSVG("", "", "vacia")}</div>`).join("")}</div>`).join("")}</div></div>`;
+  const filas = CAMPO.colocar([...nadie, { posicion: "POR" }]);
+  return `<div class="solo-ancho adorno" aria-hidden="true"><div class="campo">${cesped}${filas.flatMap((fila, i) =>
+    fila.map(({ x }) => `<div class="ficha" ${enCampo(x, i, filas.length)}>${camisetaSVG("", "", "vacia")}</div>`)).join("")}</div></div>`;
 }
 
 /* -------------------------------------------------------------- banquillo --- */
 
-/* Los jugadores para elegir el once. Con convocatoria, los que no están en ella
-   salen apagados: se siguen viendo (así se sabe quién se ha quedado fuera) pero
-   no se pueden elegir. Si alguien ya los tenía puestos de antes, sí puede
-   quitarlos — lo contrario sería dejarle atrapado con un once inválido. */
-function selectorHTML(seleccion, { admin = false, convocatoria = null, filtro = "" } = {}) {
-  // Al que ha dejado el club no se le ofrece, pero si alguien ya lo tenía
-  // puesto sí sale: si no, se queda con once elegidos y sin poder quitar al
-  // que sobra. En cuanto lo quita, desaparece de la lista.
-  const lista = jugadores(admin).filter(j => (j.activo !== false || seleccion.includes(j.id))
-    && (!filtro || j.posicion === filtro));
-  const lleno = seleccion.length >= 11;
-  return `<div class="banquillo">${POSICIONES.flatMap(([cod]) => lista.filter(j => j.posicion === cod)).map(j => {
-    const puesto = seleccion.includes(j.id);
-    const baja = j.activo === false;
-    const fuera = baja || (Boolean(convocatoria) && !convocatoria.includes(j.id));
-    return `<button type="button" class="jug${fuera ? " fuera" : ""}" data-elegir="${j.id}"
-              aria-pressed="${puesto}" ${!puesto && (lleno || fuera) ? "disabled" : ""}
-              ${baja ? 'title="Ya no está en la plantilla"' : fuera ? 'title="No está en la convocatoria"' : ""}>
-              ${camisetaSVG(j.dorsal, j.posicion)}<span>${esc(j.nombre)}</span></button>`;
-  }).join("")}</div>`;
+/* Un jugador del banquillo. Con convocatoria, los que no están en ella salen
+   apagados: se siguen viendo (así se sabe quién se ha quedado fuera) pero no se
+   pueden elegir. Si alguien ya los tenía puestos de antes, sí puede quitarlos — lo
+   contrario sería dejarle atrapado con un once inválido. */
+function jugadorHTML(j, seleccion, convocatoria) {
+  const puesto = seleccion.includes(j.id), baja = j.activo === false;
+  const fuera = baja || (Boolean(convocatoria) && !convocatoria.includes(j.id));
+  return `<button type="button" class="jug${fuera ? " fuera" : ""}" data-elegir="${j.id}"
+            aria-pressed="${puesto}" ${!puesto && (seleccion.length >= 11 || fuera) ? "disabled" : ""}
+            ${baja ? 'title="Ya no está en la plantilla"' : fuera ? 'title="No está en la convocatoria"' : ""}>
+            ${camisetaSVG(j.dorsal, j.posicion)}<span>${esc(j.nombre)}</span></button>`;
+}
+
+// Al que ha dejado el club no se le ofrece, pero si alguien ya lo tenía puesto sí
+// sale: si no, se queda con once elegidos y sin poder quitar al que sobra.
+const elegibles = (seleccion, admin) => jugadores(admin).filter(j => j.activo !== false || seleccion.includes(j.id));
+
+// Todos seguidos, para el once oficial de Admin.
+function selectorHTML(seleccion, { convocatoria = null } = {}) {
+  const lista = elegibles(seleccion, true);
+  return `<div class="banquillo">${POSICIONES.flatMap(([cod]) => lista.filter(j => j.posicion === cod))
+    .map(j => jugadorHTML(j, seleccion, convocatoria)).join("")}</div>`;
+}
+
+/* Por líneas, para tu once: en el móvil es una tira que se desliza, pegada al
+   campo; en el ordenador están todos a la vista. Los no convocados, al final. */
+function bancosHTML(seleccion, convocatoria) {
+  const lista = elegibles(seleccion, false);
+  const fuera = j => Number(j.activo === false || Boolean(convocatoria && !convocatoria.includes(j.id)));
+  return POSICIONES.map(([cod, titulo]) => `<div class="bloque" data-bloque="${cod}"><h3>${titulo}</h3><div class="banquillo">${
+    lista.filter(j => j.posicion === cod).sort((a, b) => fuera(a) - fuera(b))
+      .map(j => jugadorHTML(j, seleccion, convocatoria)).join("")}</div></div>`).join("");
 }
 
 /* Lo mismo, pero para marcar la convocatoria: sin tope de 11. */
@@ -244,7 +297,7 @@ async function cargarEstado() {
   S.estado = e;
   S.skew = new Date(e.ahora).getTime() - Date.now();
   S.sesion = e.sesion && e.sesion.participante_id ? e.sesion : null;
-  if (!S.sesion && S.token) { S.token = null; localStorage.removeItem("fr_token"); }
+  if (!S.sesion && S.token) { S.token = null; localStorage.removeItem(CLAVE_SESION); }
   // el botón con tu nombre de la cabecera
   const yo = $("#btn-yo");
   yo.hidden = !S.sesion;
@@ -272,6 +325,7 @@ function jornadasVisibles() {
 
 async function pintarAlineacion() {
   const v = $("#v-alineacion");
+  v.classList.remove("encaja");
 
   if (!API.configurado()) {
     v.innerHTML = pantalla(`<h1 class="vs">Falta configurar la web</h1>`,
@@ -285,17 +339,19 @@ async function pintarAlineacion() {
 
   if (!j) {
     v.innerHTML = pantalla(`<h1 class="vs">Todavía no hay jornadas</h1>`,
-      `<p>El administrador puede añadir la primera desde la pestaña Admin.</p>${cuentaHTML()}`);
+      `<p>El administrador puede añadir la primera desde <a href="#admin">Administración</a>.</p>`);
     return;
   }
 
   if (S.jornadaMia !== j.id) {
     v.innerHTML = cargandoHTML();
     const d = await API.rpc("api_jornada", { p_jornada: j.id, p_token: S.token });
-    const mia = (d.filas || []).find(f => f.participante_id === S.sesion.participante_id);
+    const mia = (d.filas || []).find(f => f.participante_id === S.sesion?.participante_id);
     S.guardado = mia?.picks || [];
     S.picks = [...S.guardado];
     S.jornadaMia = j.id;
+    S.ultimo = null;
+    buscarUltimo(j.id);          // sin esperar: el botón de repetirlo sale cuando llega
   }
 
   // El plazo se cierra por la hora, pero también en cuanto se conoce el once
@@ -305,91 +361,164 @@ async function pintarAlineacion() {
   // comprueba la base de datos igual: esto es solo para no ofrecer un botón
   // que el servidor va a rechazar.
   const cerradaPorHora = ahora() >= new Date(j.cierre);
-  const cerrada = cerradaPorHora || Boolean(j.publicada || j.tiene_propuesta);
-  const cambiado = JSON.stringify([...S.picks].sort()) !== JSON.stringify([...S.guardado].sort());
+  if (cerradaPorHora || j.publicada || j.tiene_propuesta) {
+    v.innerHTML = pantalla(
+      // si se ha cerrado antes de tiempo no va el reloj: parecería que aún queda
+      partidoHTML(j, cerradaPorHora) + (S.picks.length ? campoHTML(S.picks) : campoAdornoHTML()),
+      `<div><h2>${S.guardado.length ? "Plazo cerrado, y tu once está dentro" : "Plazo cerrado: esta vez no enviaste once"}</h2>
+        <p class="cuando sub">${cerradaPorHora
+          ? `Ya puedes ver el de todos en <a href="#jornada">Jornada</a>.`
+          : `Ya se conoce el once del Sevilla. Las alineaciones de todos se ven a las ${hora(j.cierre)}.`}</p></div>
+       ${baremoHTML()}`);
+    preguntarAvisos();
+    return;
+  }
+
+  v.classList.add("encaja");
+  v.innerHTML = pantalla(`${partidoHTML(j)}<div id="mi-campo"></div>`,
+    `<div>
+      <div class="solo-ancho"><h2>${S.guardado.length ? "Tu once" : "Elige tu once"}</h2>
+        <p class="cuando sub">Toca once jugadores. Podrás cambiarlos hasta las ${hora(j.cierre)}, o hasta que se conozca el once.
+          ${j.convocatoria?.length ? "Los tachados no están convocados." : ""}</p></div>
+      <div id="avisos-once"></div>
+      <div class="lineas" role="group" aria-label="Ir a una línea">${POSICIONES.map(([c, t]) =>
+        `<button type="button" data-linea="${c}">${t} <b></b></button>`).join("")}</div>
+      <div id="selector">${bancosHTML(S.picks, j.convocatoria?.length ? j.convocatoria : null)}</div>
+      <div class="barra"><div id="mensaje-guardar" aria-live="polite"></div>
+        <div class="contador"></div><div id="accion-once"></div></div>
+    </div>
+    <div class="solo-ancho">${baremoHTML()}</div>`);
+  $("#selector").addEventListener("scroll", marcarLinea, { passive: true });
+  refrescarOnce();
+  marcarLinea();
+  preguntarAvisos();
+}
+
+/* Todo lo que cambia al poner o quitar a alguien. No se repinta la pantalla
+   entera a propósito: se perderían el foco y el sitio por donde ibas en la tira. */
+function refrescarOnce() {
+  const j = jornadaActiva();
+  if (!$("#mi-campo") || !j) return;
+  const conv = j.convocatoria?.length ? j.convocatoria : null;
 
   // La convocatoria puede llegar después de que alguien haya enviado su once.
   // A nadie se le borra nada: se le avisa de a quién tiene que cambiar.
   // Y lo mismo con un traspaso: al que se vende se le quita de la plantilla, y
-  // puede haber quien ya lo tuviera puesto. Sin esto se quedaría atrapado, con
-  // once elegidos y sin poder quitar al que sobra, porque el banquillo ya no lo
-  // enseña.
-  const conv   = j.convocatoria && j.convocatoria.length ? j.convocatoria : null;
+  // puede haber quien ya lo tuviera puesto.
+  const vale   = id => jug(id)?.activo !== false && (!conv || conv.includes(id));
   const bajas  = S.picks.filter(id => jug(id)?.activo === false);
-  const noConv = conv ? S.picks.filter(id => !conv.includes(id) && !bajas.includes(id)) : [];
-  const sobran = bajas.concat(noConv);
+  const sobran = S.picks.filter(id => !vale(id)), noConv = sobran.filter(id => !bajas.includes(id));
+  const n = S.picks.length, cambiado = onceCambiado();
 
-  const n = S.picks.length, faltan = 11 - n;
-  const listo = !faltan && cambiado && !sobran.length;
+  $("#mi-campo").innerHTML = campoHTML(S.picks, { fuera: sobran, tocar: true, huecos: true });
+  S.nueva = null;
+  $$("#selector .jug").forEach(b => {
+    const id = Number(b.dataset.elegir), puesto = S.picks.includes(id);
+    b.setAttribute("aria-pressed", puesto);
+    b.disabled = !puesto && (n >= 11 || !vale(id));
+  });
+  $$(".lineas button").forEach(b => {
+    $("b", b).textContent = S.picks.filter(id => jug(id)?.posicion === b.dataset.linea).length || "";
+  });
 
-  const plazo = !cerrada
-    ? `${relojHTML(j.cierre)}
-       <p class="sub">Para enviar, hasta las ${hora(j.cierre)}, o antes si se conoce el once.</p>`
-    : cerradaPorHora ? relojHTML(j.cierre)
-    // aquí no va el reloj: seguiría contando y parecería que aún hay tiempo
-    : `<p class="reloj cerrada">Plazo cerrado</p>
-       <p class="sub">Ya se conoce el once del Sevilla. Las alineaciones de todos se ven a las ${hora(j.cierre)}.</p>`;
-
-  const elegir = `<div>
-      <h2>${S.guardado.length ? "Tu once" : "Elige tu once"}</h2>
-      <p class="cuando sub">${S.guardado.length
-        ? "Está enviado. Puedes cambiarlo hasta el cierre: vale lo último que guardes."
-        : "Toca once jugadores. Podrás cambiarlos hasta el cierre."}
-        ${conv ? "Los tachados no están convocados." : ""}</p>
-      <div class="filtro" role="group" aria-label="Filtrar por posición">${[["", "Todos"], ...POSICIONES].map(([c, t]) =>
-        `<button type="button" data-filtro="${c}" aria-pressed="${S.filtro === c}">${c === "MED" ? "Medios" : t}</button>`).join("")}</div>
-      <div id="selector">${selectorHTML(S.picks, { convocatoria: conv, filtro: S.filtro })}</div>
-      <div class="barra">
-        <div id="mensaje-guardar" aria-live="polite"></div>
-        <p class="contador"><b>${n}/11</b>${faltan ? `falta${faltan > 1 ? "n" : ""} ${faltan}` : cambiado ? "sin enviar" : "enviado"}</p>
-        <button class="principal" id="btn-guardar" ${listo ? "" : "disabled"}>${
-          faltan ? "Completa tu once"
-          : sobran.length ? "Cambia a los tachados"
-          : !cambiado ? "Once enviado"
-          : S.guardado.length ? "Guardar los cambios" : "Enviar mi once"}</button>
-      </div>
-    </div>`;
-
-  const nombres = ids => esc(enumerar(ids.map(nombreJug)));
-  const avisos = cerrada ? "" : [
-    sinHora(j) ? `<div class="aviso">LaLiga aún no ha fijado la hora: la que ves es orientativa, y el cierre se moverá con ella.</div>` : "",
-    j.prorrogada ? `<div class="aviso">El administrador ha prorrogado el plazo.</div>` : "",
-    bajas.length ? `<div class="aviso ojo"><b>${nombres(bajas)}</b> ya no ${bajas.length === 1 ? "está" : "están"} en la plantilla del Sevilla, así que no puede${bajas.length === 1 ? "" : "n"} acertar. Toca su camiseta en el campo y elige a otro.</div>` : "",
-    noConv.length ? `<div class="aviso ojo"><b>${nombres(noConv)}</b> no ${noConv.length === 1 ? "está convocado" : "están convocados"}, así que no puede${noConv.length === 1 ? "" : "n"} acertar. ${S.guardado.length
-      ? "Lo que enviaste cuenta igual, pero te interesa cambiarlo antes del cierre." : "Elige a otro."}</div>` : ""
+  const nombres = ids => esc(enumerar(ids.map(nombreJug))), uno = ids => ids.length === 1;
+  $("#avisos-once").innerHTML = [
+    bajas.length ? `<div class="aviso ojo"><b>${nombres(bajas)}</b> ya no ${uno(bajas) ? "está" : "están"} en la plantilla: toca su camiseta en el campo y elige a otro.</div>` : "",
+    noConv.length ? `<div class="aviso ojo"><b>${nombres(noConv)}</b> no ${uno(noConv) ? "está convocado" : "están convocados"}: ${
+      uno(noConv) ? "cámbialo" : "cámbialos"} por otro.<span class="solo-ancho">${S.guardado.length
+      ? "Lo que enviaste cuenta igual, pero no " : "No "}${uno(noConv) ? "puede" : "pueden"} acertar.</span></div>` : "",
+    // en móviles bajitos, o con otro aviso delante, no sale: ya lo dice la etiqueta de arriba
+    sinHora(j) ? `<div class="aviso ${sobran.length ? "solo-ancho" : "si-cabe"}">LaLiga aún no ha fijado la hora: es orientativa, y el cierre se moverá con ella.</div>` : "",
+    j.prorrogada ? `<div class="aviso">El administrador ha prorrogado el plazo.</div>` : ""
   ].join("");
 
-  // la primera vez que entras, la pregunta de los avisos va arriba del todo;
-  // después vive al final, junto a la salida de sesión
-  const preguntar = !S.sesion.avisos_preguntado;
+  $(".contador").innerHTML = `<b>${n}/11</b>${!cambiado && n ? "enviado"
+    : S.guardado.length ? `<button type="button" class="enlace" id="btn-deshacer">Deshacer</button>`
+    : n ? `<button type="button" class="enlace" id="btn-vaciar">Vaciar</button>` : "elegidos"}`;
 
-  v.innerHTML = pantalla(
-    partidoHTML(j) + plazo + (S.picks.length || !cerrada
-      ? campoHTML(S.picks, { fuera: sobran, tocar: !cerrada, huecos: !cerrada })
-      : campoAdornoHTML()),
-    `${preguntar ? avisosHTML() : ""}
-     ${avisos ? `<div>${avisos}</div>` : ""}
-     ${cerrada
-       ? `<div><h2>${S.guardado.length ? "Tu once está dentro" : "Esta vez no enviaste once"}</h2>
-           <p class="cuando sub">${cerradaPorHora
-             ? `Ya puedes ver el de todos en <a href="#jornada">Jornada</a>.`
-             : "Ya no se admiten envíos ni cambios."}</p></div>`
-       : elegir}
-     ${baremoHTML()}
-     ${cuentaHTML(!preguntar)}`);
-  S.nueva = null;
+  // con huecos se ofrece llenarlos con el último once; completo, enviarlo
+  const relleno = n < 11 ? deUltimo() : [];
+  $("#accion-once").innerHTML = relleno.length
+    ? `<button type="button" class="principal suave" id="btn-repetir">${n ? "Completar" : "Empezar"} con el de la J${S.ultimo.numero}</button>`
+    : `<button type="button" class="principal" id="btn-guardar" ${n === 11 && cambiado && !sobran.length ? "" : "disabled"}>${
+        n < 11 ? `Te falta${n < 10 ? "n" : ""} ${11 - n}`
+        : sobran.length ? "Cambia a los tachados"
+        : !cambiado ? "Once enviado"
+        : S.guardado.length ? "Guardar los cambios" : "Enviar mi once"}</button>`;
 }
 
-// lo tuyo: los avisos y la salida. Aquí lleva el botón con tu nombre.
-function cuentaHTML(conAvisos = true) {
-  return `<div id="cuenta" class="suelto">
-    ${conAvisos ? avisosHTML() : ""}
-    <p><button class="enlace" id="btn-salir">Salir de la sesión de ${esc(S.sesion.nombre)}</button></p></div>`;
+const onceCambiado = () => JSON.stringify([...S.picks].sort()) !== JSON.stringify([...S.guardado].sort());
+
+// Los de tu último once que aún caben en este: que sigan en el club, que estén
+// convocados y que no hayas puesto ya.
+function deUltimo() {
+  const conv = jornadaActiva()?.convocatoria;
+  return (S.ultimo?.picks || []).filter(id => jug(id) && jug(id).activo !== false
+    && (!conv?.length || conv.includes(id)) && !S.picks.includes(id)).slice(0, 11 - S.picks.length);
 }
 
-/* Avisos por correo. La primera vez que entras se te pregunta arriba del todo;
-   una vez contestado (sea que sí o que no), se queda abajo para poder cambiarlo
-   cuando quieras.
+// Tu último once está en la última jornada cerrada en la que jugaste. Si falla o
+// no hay ninguno, no pasa nada: simplemente no sale el botón.
+async function buscarUltimo(actual) {
+  const token = S.token, yo = S.sesion.participante_id;
+  const antes = S.estado.jornadas.filter(x => x.cerrada && x.id !== actual).slice(-4).reverse();
+  try {
+    for (const x of antes) {
+      const d = await API.rpc("api_jornada", { p_jornada: x.id, p_token: token });
+      const mia = (d.filas || []).find(f => f.participante_id === yo);
+      if (S.token !== token || S.jornadaMia !== actual) return;
+      if (mia?.picks) { S.ultimo = { numero: x.numero, picks: mia.picks }; refrescarOnce(); return; }
+    }
+  } catch { /* sin botón */ }
+}
+
+// Lleva a los jugadores de una línea: en el móvil desliza la tira.
+function irLinea(linea) {
+  const caja = $("#selector"), b = $(`[data-bloque="${linea}"]`);
+  if (!b) return;
+  const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  if (caja.scrollWidth > caja.clientWidth) caja.scrollTo({ left: b.offsetLeft - caja.offsetLeft - 16, behavior });
+  else b.scrollIntoView({ block: "start", behavior });
+}
+
+// y al deslizarla, marca en qué línea estás
+function marcarLinea() {
+  const caja = $("#selector"), bs = $$(".bloque", caja);
+  const alFinal = caja.scrollLeft + caja.clientWidth >= caja.scrollWidth - 4;
+  const b = alFinal ? bs[bs.length - 1]
+    : bs.filter(x => x.offsetLeft - caja.offsetLeft <= caja.scrollLeft + 60).pop() || bs[0];
+  $$(".lineas button").forEach(t => t.setAttribute("aria-pressed", t.dataset.linea === b.dataset.bloque));
+}
+
+/* ---------------------------------------------------------------- lo tuyo --- */
+
+/* La hoja que se abre con el botón de tu nombre: los avisos, Admin y la salida.
+   Vive fuera de las pantallas, así que se puede abrir desde cualquiera. */
+function abrirCuenta() {
+  pintarCuenta();
+  if (!$("#cuenta").open) $("#cuenta").showModal();
+}
+
+function pintarCuenta() {
+  const primera = !S.sesion.avisos_preguntado;
+  $("#cuenta").innerHTML = primera ? avisosHTML() : `<h2>${esc(S.sesion.nombre)}</h2>
+    ${avisosHTML()}
+    <a class="fila linea" href="#admin"><b>Administración</b><span class="cuando">Con su contraseña</span></a>
+    <button type="button" class="fila linea" id="btn-salir"><b>Salir de la sesión</b></button>
+    <button type="button" class="principal ancho" id="btn-cerrar-cuenta">Listo</button>`;
+}
+
+// La primera vez que entras se te pregunta si quieres avisos. Si cierras sin
+// contestar, se vuelve a preguntar en otra visita.
+function preguntarAvisos() {
+  if (S.sesion.avisos_preguntado || S.avisosVisto) return;
+  S.avisosVisto = true;
+  abrirCuenta();
+}
+
+/* Avisos por correo. La primera vez que entras se te pregunta; una vez contestado
+   (sea que sí o que no), se queda en la hoja de tu nombre para cambiarlo cuando
+   quieras.
 
    El correo nunca vuelve del servidor: lo único que se sabe aquí es la pista
    («j***@gmail.com»), así que el campo va siempre vacío y con la pista de
@@ -407,7 +536,7 @@ function avisosHTML() {
   const mensaje = `<div id="msg-avisos" class="sub" aria-live="polite"></div>`;
 
   if (!pista) return `<div>
-    <h2>${primera ? "¿Te avisamos por correo?" : "Avisos por correo"}</h2>
+    ${primera ? "<h2>¿Te avisamos por correo?</h2>" : "<h3>Avisos por correo</h3>"}
     <p class="cuando sub">Tres por jornada como mucho: la convocatoria, si te falta el once tres horas antes, y los resultados.</p>
     ${campo}
     <div class="botones"><button class="principal" id="btn-avisos">Avisadme</button>
@@ -435,34 +564,38 @@ async function guardarAvisos(args, exito) {
   const r = await API.rpc("api_avisos", { p_token: S.token, ...args });
   if (!r.ok) { $("#msg-avisos").innerHTML = aviso(r.error, "error"); return; }
   await cargarEstado();
-  await pintarAlineacion();
-  const caja = $("#msg-avisos");
-  if (caja) caja.innerHTML = aviso(exito(r), "ok");
-  $(".interruptor")?.focus({ preventScroll: true });
+  pintarCuenta();
+  $("#msg-avisos").innerHTML = aviso(exito(r), "ok");
+  $("#cuenta .interruptor")?.focus({ preventScroll: true });
 }
 
+/* Entrar va en dos pasos: primero tu nombre y luego el PIN, que entra solo al
+   poner el cuarto número. La primera vez no: ese PIN queda fijado, y un dedo
+   torpe te dejaría con uno que no sabes. */
 function entrarHTML(j) {
-  const escenario = (j ? partidoHTML(j) + relojHTML(j.cierre) : `<h1 class="vs">Familia Rojiblanca</h1>`)
-    + campoAdornoHTML();
+  const escenario = (j ? partidoHTML(j) : `<h1 class="vs">Familia Rojiblanca</h1>`) + campoAdornoHTML();
   if (S.pidiendo) return pantalla(escenario, solicitarHTML());
 
   const ps = S.estado?.participantes || [];
   const yo = ps.find(p => p.id === S.entrando);
+  if (yo) return pantalla(escenario, `<div>
+      <h2>Hola, ${esc(yo.nombre)}</h2>
+      <label for="inp-pin">${yo.tiene_pin ? "Tu PIN de 4 dígitos" : "Elige un PIN de 4 dígitos: será el tuyo"}</label>
+      <input id="inp-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"${yo.tiene_pin ? " data-solo" : ""}>
+      <div id="mensaje-login" class="sub" aria-live="polite"></div>
+      ${yo.tiene_pin ? "" : `<div class="botones"><button class="principal ancho" id="btn-entrar">Entrar con este PIN</button></div>`}
+      <p class="sub"><button type="button" class="enlace" data-soy="">No soy ${esc(yo.nombre)}</button></p></div>
+    ${baremoHTML()}`);
+
   return pantalla(escenario, `
     <div><h2>¿Quién eres?</h2>
       ${S.solicitado ? `<div class="sub">${aviso(S.solicitado, "ok")}</div>` : ""}
       <div class="nombres">${ps.map(p =>
-        `<button type="button" data-soy="${p.id}" data-pin="${p.tiene_pin ? 1 : ""}" aria-pressed="${p.id === S.entrando}">
-          ${inicial(p.nombre)}${esc(p.nombre)}${p.tiene_pin ? "" : "<small>primera vez</small>"}</button>`).join("")}</div>
-      <label for="inp-pin" id="rotulo-pin" style="margin-top:24px">${rotuloPin(!yo || yo.tiene_pin)}</label>
-      <input id="inp-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off">
-      <div id="mensaje-login" class="sub" aria-live="polite"></div>
-      <div class="botones"><button class="principal ancho" id="btn-entrar">Entrar</button></div></div>
-    <div class="fila"><div><b>¿No estás en la lista?</b><p class="cuando">Pide entrar y Jesús lo aprueba.</p></div>
-      <button id="btn-pedir-entrar">Pedir entrar</button></div>
+        `<button type="button" data-soy="${p.id}">${esc(p.nombre)}${p.tiene_pin ? "" : "<small>primera vez</small>"}</button>`).join("")}</div>
+      <p class="sub pie-entrar"><button type="button" class="enlace" id="btn-pedir-entrar">No estoy en la lista</button>
+        <a href="#admin">Administración</a></p></div>
     ${baremoHTML()}`);
 }
-const rotuloPin = tiene => tiene ? "Tu PIN de 4 dígitos" : "Elige un PIN de 4 dígitos: será el tuyo";
 
 // Pedir entrar. No entra nadie por su cuenta: esto deja una solicitud y es el
 // administrador quien la aprueba, así que aquí no se abre ninguna sesión.
@@ -504,31 +637,37 @@ async function solicitar() {
   await pintarAlineacion();
 }
 
+let entrando = false;      // el PIN entra solo: que no salga dos veces
 async function entrar() {
-  const caja = $("#mensaje-login");
-  const id = S.entrando;
-  const pin = $("#inp-pin").value.trim();
-  if (!id) { caja.innerHTML = aviso("Toca primero tu nombre.", "error"); $("[data-soy]")?.focus(); return; }
-  if (!/^\d{4}$/.test(pin)) { caja.innerHTML = aviso("El PIN son 4 dígitos.", "error"); $("#inp-pin").focus(); return; }
+  const caja = $("#mensaje-login"), pin = $("#inp-pin");
+  if (entrando) return;
+  const falla = texto => { caja.innerHTML = aviso(texto, "error"); pin.value = ""; pin.focus(); };
+  if (!/^\d{4}$/.test(pin.value.trim())) { falla("El PIN son 4 dígitos."); return; }
 
-  const r = await API.rpc("api_login", { p_participante: id, p_pin: pin });
-  if (!r.ok) { caja.innerHTML = aviso(r.error, "error"); $("#inp-pin").focus(); return; }
+  entrando = true;
+  caja.innerHTML = `<p class="cuando">Entrando…</p>`;
+  let r;
+  try { r = await API.rpc("api_login", { p_participante: S.entrando, p_pin: pin.value.trim() }); }
+  catch (e) { falla(e.message); return; }
+  finally { entrando = false; }
+  if (!r.ok) { falla(r.error); return; }
 
   S.token = r.token;
-  localStorage.setItem("fr_token", r.token);
+  localStorage.setItem(CLAVE_SESION, r.token);
   S.jornadaMia = null;
   S.solicitado = null;
+  S.entrando = null;
   await cargarEstado();
   await pintarAlineacion();
   scrollTo(0, 0);
 }
 
 async function guardarAlineacion() {
-  const btn = $("#btn-guardar");
+  const btn = $("#btn-guardar"), enviados = [...S.picks];
   btn.disabled = true;
   let r;
   try {
-    r = await API.rpc("api_guardar", { p_token: S.token, p_jornada: S.jornadaMia, p_picks: S.picks });
+    r = await API.rpc("api_guardar", { p_token: S.token, p_jornada: S.jornadaMia, p_picks: enviados });
   } catch (e) { btn.disabled = false; throw e; }
   if (!r.ok) {
     if (/cerrado/i.test(r.error)) { await cargarEstado(); S.jornadaMia = null; await pintarAlineacion(); return; }
@@ -536,9 +675,10 @@ async function guardarAlineacion() {
     btn.disabled = false;
     return;
   }
-  S.guardado = [...S.picks];
-  await pintarAlineacion();          // y el mensaje después, que si no se pierde
-  $("#mensaje-guardar").innerHTML = aviso(`Once guardado a las ${hora(r.guardada_en)}. Puedes cambiarlo hasta el cierre.`, "ok");
+  S.guardado = enviados;
+  $("#mensaje-guardar").innerHTML = "";
+  refrescarOnce();
+  nota(`Once guardado a las ${hora(r.guardada_en)}. Puedes cambiarlo hasta el cierre.`);
 }
 
 /* ---------------------------------------------------------- vista jornada --- */
@@ -566,74 +706,81 @@ async function pintarJornada() {
   finally { if (S.jornadaVer === pedida) v.classList.remove("ocupada"); }
   if (S.jornadaVer !== pedida) return;      // ya se ha pedido otra: esta llega tarde
 
+  // la general se pide ya, sin esperar: la usan los puntos de la tira y la imagen
+  // del resumen, que tiene que salir al instante
+  S.generalPromesa = API.rpc("api_general", {});
+  S.generalPromesa.then(g => { S.general = g; puntosEnTira(); }).catch(() => {});
+
   const tira = `<div class="tira" role="group" aria-label="Jornadas">${js.map(j =>
-    `<button type="button" data-jornada="${j.id}" aria-pressed="${j.id === pedida}" aria-label="Jornada ${j.numero}, ${rotulo(j)}">J${j.numero}</button>`).join("")}</div>`;
+    `<button type="button" data-jornada="${j.id}" data-numero="${j.numero}" aria-pressed="${j.id === pedida}" aria-label="Jornada ${j.numero}, ${rotulo(j)}"><b>J${j.numero}</b>${S.sesion ? "<span>–</span>" : ""}</button>`).join("")}</div>`;
   if (!d.ok) { v.innerHTML = pantalla(tira, aviso(d.error, "error")); return; }
   S.jornadaDatos = d;
 
   const j = d.jornada, filas = d.filas || [];
   const mia = filas.find(f => f.participante_id === S.sesion?.participante_id);
   // hasta que haya once oficial, en el escenario va el tuyo
-  const miCampo = mia?.picks
-    ? `<p class="sub" style="margin-top:18px">Tu once</p>${campoHTML(mia.picks)}` : campoAdornoHTML();
+  const miCampo = mia?.picks ? `<p class="sub">Tu once</p>${campoHTML(mia.picks)}` : campoAdornoHTML();
   let escenario, hoja;
 
   if (!j.cerrada) {
     const enviados = filas.filter(f => f.participo).length;
-    escenario = `${partidoHTML(j)}${relojHTML(j.cierre)}
-      <p class="sub">Al cerrarse el plazo se descubren todos los onces a la vez.</p>${miCampo}`;
+    escenario = `${partidoHTML(j)}
+      <p class="historia">Al cerrarse el plazo se descubren todos los onces a la vez.</p>${miCampo}`;
     hoja = `<div><h2>Han enviado ${enviados} de ${filas.length}</h2>
       <ul class="enviados">${filas.map(f => `<li class="${f.participo ? "" : "falta"}">${inicial(f.nombre)}
         <div>${esc(f.nombre)}${marcaTu(f.participante_id)}</div><span>${f.participo ? "Enviado" : "Pendiente"}</span></li>`).join("")}</ul></div>`;
   } else if (!j.publicada) {
-    escenario = `${partidoHTML(j)}<p class="sub" style="font-size:18px">Falta el once oficial. En cuanto se conozca salen aquí los aciertos y los puntos.</p>${miCampo}`;
+    escenario = `${partidoHTML(j)}<p class="historia">Falta el once oficial. En cuanto se conozca salen aquí los aciertos y los puntos.</p>${miCampo}`;
     hoja = `<div><h2>Los onces</h2><p class="cuando sub">Toca un nombre para ver el suyo.</p>
-      <div class="lista" style="margin-top:14px">${filas.map(f => filaJornadaHTML(f, null)).join("")}</div></div>`;
+      <div class="lista" style="margin-top:14px">${filas.map(f => personaHTML(f, null)).join("")}</div></div>`;
   } else {
-    const conPuntos = puestos(filas.slice().sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre)));
-    const mejores = conPuntos.filter(f => f.puntos > 0 && f.puesto === 1);
-    const titulo = !mejores.length ? "Nadie puntúa"
-      : mejores.length > 3 ? `Empate entre ${mejores.length}`
-      : `${esc(enumerar(mejores.map(f => f.nombre)))} gana${mejores.length > 1 ? "n" : ""}`;
-    escenario = `<p class="sobre">Jornada ${j.numero}, ${rotulo(j)}, ${fechaLarga(j.kickoff)}</p>
-      <h1 class="vs">${titulo}</h1>
-      <div class="punt">${mejores.length ? `<b>${mejores[0].puntos}</b><p>punto${mejores[0].puntos === 1 ? "" : "s"} con<br>${mejores[0].aciertos} aciertos</p>` : ""}
+    const { dia, titular, frase, cuantos } = RESUMEN.relato(filas, j.once_oficial, jug);
+    escenario = `<div class="cab-fila"><p class="sobre">${rotulo(j)}, ${fechaLarga(j.kickoff).replace(",", "")}</p>
         <button class="principal" id="btn-resumen">Compartir</button></div>
       <div id="msg-resumen" aria-live="polite"></div>
-      ${campoHTML(j.once_oficial)}<p class="sub">El once del Sevilla</p>`;
-    hoja = `<div><h2>Clasificación del día</h2><p class="cuando sub">Toca un nombre para ver su once.</p>
-      <div class="lista" style="margin-top:14px">${conPuntos.map(f => filaJornadaHTML(f, j.once_oficial)).join("")}</div></div>`;
-    // la general y la letra se piden ya, sin esperar, para que el resumen salga al instante
+      <h1 class="vs">${conCifras(titular)}</h1>
+      <p class="historia">${esc(frase)} El número de cada camiseta es cuántos lo pusieron.</p>
+      ${campoHTML(j.once_oficial, { cuantos })}`;
+    // por grupos de puntos: así el empate se ve como empate
+    const claves = [...new Set(dia.map(f => `${f.puntos}|${f.participo}`))];
+    hoja = `<div><h2>Quién sumó y a quién falló</h2><p class="cuando sub">Toca un nombre para ver su once.</p>${claves.map(k => {
+      const g = dia.filter(f => `${f.puntos}|${f.participo}` === k), { puntos, aciertos, participo } = g[0];
+      return `<div class="grupo${puntos ? "" : " nada"}"><h3><b>${puntos}</b>${puntos === 1 ? "punto" : "puntos"}${
+        participo ? `, con ${aciertos} acierto${aciertos === 1 ? "" : "s"}` : ""}</h3>
+        <div class="lista">${g.map(f => personaHTML(f, j.once_oficial)).join("")}</div></div>`;
+    }).join("")}</div>`;
     RESUMEN.letra();
-    S.generalPromesa = API.rpc("api_general", {});
-    S.generalPromesa.catch(() => {});       // si falla, ya se dirá al compartir
   }
 
   v.innerHTML = pantalla(tira + escenario, hoja);
+  puntosEnTira();
   const t = $(".tira", v), b = $('[aria-pressed="true"]', t);
   t.scrollLeft = b.offsetLeft - t.offsetLeft - (t.clientWidth - b.offsetWidth) / 2;
 }
 
-// Una persona en la jornada. Se despliega para ver su once; el tuyo ya sale
-// abierto. Sin 'oficial' todavía no hay ni puntos ni aciertos que enseñar.
-function filaJornadaHTML(f, oficial) {
+// Debajo de cada jornada de la tira, lo que sumaste tú en ella.
+function puntosEnTira() {
+  if (!S.sesion || !S.general) return;
+  $$(".tira [data-numero]").forEach(b => {
+    const c = S.general.detalle.find(x => x.participante_id === S.sesion.participante_id && x.numero === Number(b.dataset.numero));
+    if (!c?.participo || !$("span", b)) return;
+    $("span", b).textContent = c.puntos;
+    b.setAttribute("aria-label", `${b.getAttribute("aria-label").replace(/, sumaste .*/, "")}, sumaste ${c.puntos}`);
+  });
+}
+
+// Una persona en la jornada, con a quién falló. Se despliega para ver su once.
+// Sin 'oficial' todavía no hay ni puntos ni aciertos que enseñar.
+function personaHTML(f, oficial) {
   const nombre = `<span class="nom">${esc(f.nombre)}${marcaTu(f.participante_id)}</span>`;
-  const puesto = oficial ? `<span class="pos">${f.puesto}</span>` : inicial(f.nombre);
-  if (!f.picks) {
-    return `<div class="puesto-fila">${puesto}<div>${nombre}<div class="det">No participó</div></div>
-      ${oficial ? `<span class="pts">${f.puntos}</span>` : ""}</div>`;
-  }
+  if (!f.picks) return `<div class="uno"><div>${nombre}<span class="det">No participó</span></div></div>`;
   const fallos = oficial ? f.picks.filter(id => !oficial.includes(id)) : [];
   const envio = f.enviada_en ? `Enviado el ${cuandoCorto(f.enviada_en)}${
     retocada(f) ? `; último cambio, el ${cuandoCorto(f.actualizada_en)}` : ""}.` : "";
-  return `<details ${f.participante_id === S.sesion?.participante_id ? "open" : ""}>
-    <summary class="puesto-fila">${puesto}<div>${nombre}${oficial
-      ? `<div class="pips" role="img" aria-label="${f.aciertos} aciertos de 11">${
-          Array.from({ length: 11 }, (_, i) => `<i${i < f.aciertos ? ' class="si"' : ""}></i>`).join("")}</div>`
-      : ""}</div>${oficial ? `<span class="pts">${f.puntos}</span>` : `<span class="det">Ver once</span>`}</summary>
-    <div class="dentro"><p class="cuando">${!oficial ? ""
-      : fallos.length ? `${f.aciertos} acierto${f.aciertos === 1 ? "" : "s"}. Falló ${esc(enumerar(fallos.map(nombreJug)))}. `
-      : "Pleno: los once. "}${envio}</p>${campoHTML(f.picks, { fuera: fallos, mini: true })}</div>
+  return `<details><summary class="uno"><div>${nombre}<span class="det">${!oficial ? "Ver su once"
+      : fallos.length ? `Falló ${esc(enumerar(fallos.map(nombreJug)))}` : "Los once, clavados"}</span></div>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg></summary>
+    <div class="dentro"><p class="cuando">${envio}</p><div class="caja-campo">${campoHTML(f.picks, { fuera: fallos })}</div></div>
   </details>`;
 }
 
@@ -693,92 +840,107 @@ function dibujarGeneral() {
   const de = (id, n) => detalle.find(x => x.participante_id === id && x.numero === n);
   const yo = tabla.find(t => t.participante_id === S.sesion?.participante_id);
   if (!tabla.some(t => t.participante_id === S.foco)) S.foco = (yo || tabla[0]).participante_id;
-  const foco = tabla.find(t => t.participante_id === S.foco);
   const lideres = tabla.filter(t => t.puesto === 1), segundo = tabla[lideres.length];
-  const maximo = Math.max(1, tabla[0].puntos);
 
   // quién sube y quién baja: la general de hoy contra la de la jornada anterior
   const ultima = numeros[numeros.length - 1];
   const antes = puestos(tabla.map(t => ({ id: t.participante_id,
     puntos: t.puntos - (de(t.participante_id, ultima)?.puntos || 0) })).sort((a, b) => b.puntos - a.puntos));
   const movimiento = t => {
-    if (numeros.length < 2) return "";
-    const dif = antes.find(a => a.id === t.participante_id).puesto - t.puesto;
-    return dif > 0 ? `sube ${dif}` : dif < 0 ? `baja ${-dif}` : "igual";
+    const dif = numeros.length < 2 ? 0 : antes.find(a => a.id === t.participante_id).puesto - t.puesto;
+    return dif ? ` <span class="mov ${dif > 0 ? "sube" : "baja"}" role="img" aria-label="${dif > 0 ? "sube" : "baja"} ${Math.abs(dif)}">${Math.abs(dif)}</span>` : "";
   };
 
-  const varios = lideres.length > 1;
   const titulo = lideres.length > 3 ? `Empate entre ${lideres.length}`
-    : `${esc(enumerar(lideres.map(t => t.nombre)))} va${varios ? "n líderes" : " líder"}`;
+    : lideres.length > 1 ? `${enumerar(lideres.map(t => t.nombre))} van líderes`
+    : `${lideres[0].nombre} manda${segundo ? ` por ${lideres[0].puntos - segundo.puntos}` : ""}`;
+  const tuyo = !yo ? "" : yo.puesto > 1 ? `Tú vas ${yo.puesto}.º, a ${tabla[0].puntos - yo.puntos} puntos. `
+    : lideres.length > 1 ? "Tú eres uno de ellos. " : "El líder eres tú. ";
+  const plenos = t => detalle.filter(x => x.participante_id === t.participante_id && x.puntos === 100).length;
 
   v.innerHTML = pantalla(`
     <p class="sobre">Clasificación general, ${numeros.length} de 38 jornadas</p>
-    <h1 class="vs">${titulo}</h1>
-    <div class="punt"><b>${tabla[0].puntos}</b><p>puntos${segundo
-      ? `, ${tabla[0].puntos - segundo.puntos} más<br>que ${esc(segundo.nombre)}` : ""}</p></div>
-    ${yo ? `<div class="cifras"><div><b>${yo.puesto}.º</b>tu puesto</div><div><b>${yo.puntos}</b>tus puntos</div>
-      ${yo.jugadas ? `<div><b>${(yo.aciertos / yo.jugadas).toFixed(1).replace(".", ",")}</b>aciertos de media</div>` : ""}</div>` : ""}
-    <h3 style="margin-top:26px">Así va la temporada de ${esc(foco.nombre)}</h3>
-    <p class="sub">Puntos acumulados. Toca un nombre en la tabla para cambiar.</p>
-    <svg id="grafica" role="img" aria-label="Puntos acumulados de cada participante, jornada a jornada"></svg>`,
-  `<div><h2>La tabla</h2><div class="lista" style="margin-top:14px">${tabla.map(t => `
-      <button type="button" class="puesto-fila" data-foco="${t.participante_id}" aria-pressed="${t.participante_id === S.foco}">
+    <h1 class="vs">${conCifras(titulo)}</h1>
+    <p class="historia">${tuyo}Arriba del todo, quien iba líder; más abajo, más lejos. Toca un nombre para seguirlo.</p>
+    <svg id="grafica" role="group" aria-label="A cuántos puntos del líder iba cada uno en cada jornada"></svg>`,
+  `<div><h2>La tabla</h2><p class="cuando sub">Cada cuadro es una jornada: cuanto más fuerte el rojo, más puntos.</p>
+      <div class="lista" style="margin-top:14px">${tabla.map(t => `
+      <button type="button" class="gen" data-foco="${t.participante_id}">
         <span class="pos">${t.puesto}</span>
-        <div><span class="nom">${esc(t.nombre)}${marcaTu(t.participante_id)}</span> <span class="det">${movimiento(t)}</span>
-          <div class="nivel"><i style="width:${t.puntos / maximo * 100}%"></i></div>
-          <span class="det">${t.jugadas} jornada${t.jugadas === 1 ? "" : "s"}, ${t.aciertos} aciertos, mejor día ${t.mejor}</span></div>
-        <span class="pts">${t.puntos}</span></button>`).join("")}</div></div>
-    <div><h2>Jornada a jornada</h2>
+        <span class="nom">${esc(t.nombre)}${marcaTu(t.participante_id)}${movimiento(t)}</span>
+        <span class="pts">${t.puntos}</span>
+        <span class="det">${t.jugadas ? `${plenos(t)} pleno${plenos(t) === 1 ? "" : "s"}, ${(t.aciertos / t.jugadas).toFixed(1).replace(".", ",")} aciertos de media` : "Aún no ha jugado"}</span>
+        <span class="det der">${t.puesto === 1 ? "líder" : `a ${tabla[0].puntos - t.puntos}`}</span>
+        <span class="temporada" aria-hidden="true">${numeros.map(n => {
+          const c = de(t.participante_id, n);
+          return `<i class="${c?.participo ? `p${c.puntos}` : "pno"}"></i>`;
+        }).join("")}</span></button>`).join("")}</div>
+      <details class="desglose"><summary>Ver los puntos de cada jornada</summary>
       <div class="tabla-scroll" id="mapa"><table class="mapa">
         <thead><tr><th></th>${numeros.map(n => `<th scope="col">J${n}</th>`).join("")}</tr></thead>
         <tbody>${tabla.map(t => `<tr><th scope="row">${esc(t.nombre)}</th>${numeros.map(n => {
           const c = de(t.participante_id, n);
           return c?.participo ? `<td class="p${c.puntos}" title="${c.aciertos} aciertos">${c.puntos}</td>`
-                              : `<td title="No participó">–</td>`;
+                              : `<td class="pno" title="No participó">–</td>`;
         }).join("")}</tr>`).join("")}</tbody></table></div>
-      <p class="cuando sub">El guion es que no participó.</p></div>
+      <p class="cuando sub">El guion es que no participó.</p></details></div>
     ${baremoHTML()}`);
-  $("#mapa").scrollLeft = 1e4;            // lo último es lo que interesa
+  // lo último es lo que interesa
+  $("#mapa").parentElement.addEventListener("toggle", () => { $("#mapa").scrollLeft = 1e4; });
   dibujarGrafica();
 }
 
-/* Los puntos acumulados, una línea por persona. Va en SVG a su tamaño real (se
-   vuelve a dibujar al cambiar el ancho) para que la letra no se deforme. */
+/* A cuántos puntos del líder iba cada uno, jornada a jornada. Sumando puntos sin
+   más, las líneas iban todas juntas y no se veía quién adelantaba a quién. Va en
+   SVG a su tamaño real (se vuelve a dibujar al cambiar el ancho) para que la letra
+   no se deforme. */
 function dibujarGrafica() {
   const svg = $("#grafica");
   if (!svg || !svg.clientWidth) return;
   const { tabla, detalle } = S.general;
   const numeros = [...new Set(detalle.map(x => x.numero))].sort((a, b) => a - b);
-  const w = svg.clientWidth, h = svg.clientHeight, arriba = 12, abajo = 26, izq = 4;
-  const der = Math.min(120, 24 + 8 * Math.max(...tabla.map(t => t.nombre.length)));
+  const n = numeros.length, w = svg.clientWidth, h = svg.clientHeight, arriba = 12, abajo = 30;
 
   const series = tabla.map(t => {
     let suma = 0;
-    return { ...t, foco: t.participante_id === S.foco, v: [0, ...numeros.map(n =>
-      suma += detalle.find(x => x.participante_id === t.participante_id && x.numero === n)?.puntos || 0)] };
+    return { ...t, foco: t.participante_id === S.foco, v: [0, ...numeros.map(k =>
+      suma += detalle.find(x => x.participante_id === t.participante_id && x.numero === k)?.puntos || 0)] };
   });
-  const maximo = Math.max(10, ...series.flatMap(s => s.v));
-  const n = numeros.length;
-  const x = i => izq + i / n * (w - izq - der);
-  const y = p => h - abajo - p / maximo * (h - arriba - abajo);
+  const tope = series[0].v.map((_, i) => Math.max(...series.map(s => s.v[i])));
+  series.forEach(s => { s.d = s.v.map((p, i) => tope[i] - p); });
 
-  // los nombres del final, separados para que no se pisen
-  const alto = 17, etiquetas = series.map(s => ({ s, y: y(s.v[n]) })).sort((a, b) => a.y - b.y);
+  // el último, si va muy descolgado, no aplasta a los demás: su línea se queda abajo
+  const fin = series.map(s => s.d[n]).sort((a, b) => b - a);
+  const lejos = series.length > 2 && fin[0] > 1.8 * Math.max(20, fin[1]) ? series.find(s => s.d[n] === fin[0]) : null;
+  const maximo = Math.max(20, ...series.filter(s => s !== lejos).flatMap(s => s.d)) * 1.06;
+  const rotulo = s => s.nombre + (s.d[n] ? ` −${s.d[n]}` : "");
+  const der = Math.min(150, 26 + 8 * Math.max(...series.map(s => rotulo(s).length)));
+  const x = i => 2 + i / n * (w - der);
+  const y = d => arriba + Math.min(d, maximo) / maximo * (h - abajo - arriba - 10);
+
+  // los nombres del final, separados para que no se pisen ni se salgan
+  const alto = Math.min(21, (h - abajo) / series.length);
+  const etiquetas = series.map(s => ({ s, y: y(s.d[n]) })).sort((a, b) => a.y - b.y);
   etiquetas.forEach((e, i) => { if (i) e.y = Math.max(e.y, etiquetas[i - 1].y + alto); });
-  for (let i = etiquetas.length - 1, tope = h - abajo; i >= 0; i--, tope -= alto) etiquetas[i].y = Math.min(etiquetas[i].y, tope);
+  for (let i = etiquetas.length - 1, suelo = h - abajo + 4; i >= 0; i--, suelo -= alto) etiquetas[i].y = Math.min(etiquetas[i].y, suelo);
 
-  const paso = [10, 25, 50, 100, 200, 250, 500, 1000].find(p => maximo / p <= 4) || 2000;
+  const paso = [10, 25, 50, 100, 200, 250, 500, 1000].find(p => maximo / p <= 5) || 2000;
   const salto = Math.max(1, Math.ceil(n / 5));
+  const tenia = svg.contains(document.activeElement);      // el foco del teclado, que al repintar se pierde
   svg.innerHTML =
     Array.from({ length: Math.floor(maximo / paso) + 1 }, (_, i) =>
-      `<path d="M${izq} ${y(i * paso)}H${w - der}" stroke="#fff" stroke-opacity=".22"/>`).join("")
+      `<path d="M2 ${y(i * paso)}H${x(n)}" stroke="#fff" stroke-opacity="${i ? .2 : .5}"/>`).join("")
     + series.sort((a, b) => a.foco - b.foco).map(s =>
-      `<path d="M${s.v.map((p, i) => `${x(i)} ${y(p)}`).join("L")}" fill="none" stroke-linejoin="round" stroke-linecap="round"
-         stroke="${s.foco ? "#f4b934" : "#fff"}" stroke-opacity="${s.foco ? 1 : .5}" stroke-width="${s.foco ? 4.5 : 2}"/>`
-      + (s.foco ? `<circle cx="${x(n)}" cy="${y(s.v[n])}" r="6" fill="#f4b934"/>` : "")).join("")
-    + etiquetas.map(e => `<text x="${w - der + 12}" y="${e.y + 5}"${e.s.foco ? ' class="foco"' : ""}>${esc(e.s.nombre)}</text>`).join("")
+      `<path d="M${s.d.map((p, i) => `${x(i)} ${y(p)}`).join("L")}" fill="none" stroke-linejoin="round" stroke-linecap="round"
+         stroke="${s.foco ? "#f4b934" : "#fff"}" stroke-opacity="${s.foco ? 1 : .5}" stroke-width="${s.foco ? 5 : 2}"/>`
+      + (s.foco ? `<circle cx="${x(n)}" cy="${y(s.d[n])}" r="6.5" fill="#f4b934"/>` : "")).join("")
+    + etiquetas.map(e => `<g role="button" tabindex="0" data-foco="${e.s.participante_id}" aria-pressed="${e.s.foco}">
+        <rect x="${x(n) + 8}" y="${e.y - alto / 2}" width="${der - 8}" height="${alto}" fill="transparent"/>
+        <text x="${x(n) + 14}" y="${e.y + 5}"${e.s.foco ? ' class="foco"' : ""}>${esc(rotulo(e.s))}</text></g>`).join("")
     + numeros.map((num, i) => (n - 1 - i) % salto ? ""
       : `<text x="${x(i + 1)}" y="${h - 4}" text-anchor="middle">J${num}</text>`).join("");
+  if (tenia) $(`[data-foco="${S.foco}"]`, svg).focus({ preventScroll: true });
+  $$(".gen").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.foco) === S.foco));
 }
 window.addEventListener("resize", dibujarGrafica);
 
@@ -793,7 +955,7 @@ async function pintarAdmin() {
   if (!$(".seccion", v)) v.innerHTML = cargandoHTML();
   S.estadoAdm = await API.rpc("api_estado", { p_token: S.adminToken });
   if (!S.estadoAdm.sesion || !S.estadoAdm.sesion.es_admin) {
-    S.adminToken = null; localStorage.removeItem("fr_admin");
+    S.adminToken = null; localStorage.removeItem(CLAVE_ADMIN);
     v.innerHTML = adminLoginHTML("La sesión de administrador ha caducado.");
     return;
   }
@@ -923,9 +1085,9 @@ async function pintarAdmin() {
       <div class="botones"><button class="menor" id="btn-usar-propuesta">Usar esta propuesta</button></div>
       ${S.onceFuente ? `<p class="sub"><a href="${esc(S.onceFuente)}" target="_blank" rel="noopener">Ver la noticia</a></p>` : ""}</div>` : ""}
     ${!S.oncePropuesto && S.onceIntento ? `<p class="cuando">El robot miró por última vez a las ${hora(S.onceIntento)}${S.onceMotivo ? `: ${esc(S.onceMotivo)}` : "."}</p>` : ""}
-    ${campoHTML(S.adminOnce, { tocar: true })}
+    <div class="caja-campo">${campoHTML(S.adminOnce, { tocar: true })}</div>
     ${convDelOnce ? `<p class="cuando">Los tachados no estaban convocados. Si jugó alguno, corrige antes la convocatoria.</p>` : ""}
-    <div id="selector-admin">${selectorHTML(S.adminOnce, { admin: true, convocatoria: convDelOnce })}</div>
+    <div id="selector-admin">${selectorHTML(S.adminOnce, { convocatoria: convDelOnce })}</div>
     <div class="barra">
       <div id="msg-once" aria-live="polite"></div>
       <p class="contador"><b>${S.adminOnce.length}/11</b>titulares</p>
@@ -1112,7 +1274,8 @@ async function accionAdmin(fn, args, caja, exito) {
 
 // La navegación la llevan los enlaces del menú: cambian el hash y eso dispara mostrar().
 document.addEventListener("click", async ev => {
-  const t = ev.target.closest("button");
+  if (ev.target.id === "cuenta") { ev.target.close(); return; }      // fuera de la hoja
+  const t = ev.target.closest("button, #grafica g[role=button]");
   if (!t) return;
 
   try {
@@ -1124,21 +1287,28 @@ document.addEventListener("click", async ev => {
       const i = lista.indexOf(id);
       if (i >= 0) lista.splice(i, 1);
       else if (lista.length < 11) { lista.push(id); S.nueva = id; }
-      if (admin) await pintarAdmin(); else await pintarAlineacion();
-      // el repintado se lleva por delante el boton pulsado: se le devuelve el
-      // foco al mismo jugador, que si no con el teclado hay que bajar otra vez
-      const vuelve = $(`${admin ? "#selector-admin" : "#selector"} [data-elegir="${id}"]`);
-      if (vuelve && !vuelve.disabled) vuelve.focus({ preventScroll: true });
+      if (admin) await pintarAdmin(); else refrescarOnce();
+      // la camiseta quitada del campo ya no existe, y en Admin se repinta todo:
+      // el foco vuelve al mismo jugador, que si no con el teclado hay que bajar otra vez
+      if (!t.isConnected) {
+        if (!admin) irLinea(jug(id).posicion);
+        const vuelve = $(`${admin ? "#selector-admin" : "#selector"} [data-elegir="${id}"]`);
+        if (vuelve && !vuelve.disabled) vuelve.focus({ preventScroll: true });
+      }
       return;
     }
-    // filtrar el banquillo: con las pastillas, o tocando un hueco del campo
-    if ("filtro" in t.dataset || t.dataset.hueco) {
-      S.filtro = t.dataset.hueco || t.dataset.filtro;
-      await pintarAlineacion();
-      const pastilla = $(`[data-filtro="${S.filtro}"]`);
-      pastilla.focus({ preventScroll: true });
-      // en el móvil el banquillo queda debajo del campo: se baja hasta él
-      if (t.dataset.hueco) pastilla.parentElement.scrollIntoView({ block: "start" });
+    if (t.dataset.linea) { irLinea(t.dataset.linea); return; }      // las pestañas, o un hueco del campo
+    if (t.id === "btn-repetir") {
+      S.picks.push(...deUltimo());
+      refrescarOnce();
+      const no = S.ultimo.picks.filter(id => !S.picks.includes(id));
+      if (S.picks.length < 11 && no.length) nota(`${enumerar(no.map(nombreJug))} no ${no.length === 1 ? "está disponible" : "están disponibles"}: elige a otro${no.length === 1 ? "" : "s"}.`);
+      $("#btn-guardar")?.focus({ preventScroll: true });
+      return;
+    }
+    if (t.id === "btn-vaciar" || t.id === "btn-deshacer") {
+      S.picks = [...S.guardado];
+      refrescarOnce();
       return;
     }
     if (t.dataset.jornada) {
@@ -1149,25 +1319,23 @@ document.addEventListener("click", async ev => {
     }
     if (t.dataset.foco) {
       S.foco = Number(t.dataset.foco);
-      dibujarGeneral();
-      $(`[data-foco="${S.foco}"]`).focus({ preventScroll: true });
-      return;
-    }
-    if (t.dataset.soy) {                          // sin repintar, que borraría el PIN
-      S.entrando = Number(t.dataset.soy);
-      $$("[data-soy]").forEach(b => b.setAttribute("aria-pressed", b === t));
-      $("#rotulo-pin").textContent = rotuloPin(Boolean(t.dataset.pin));
-      $("#inp-pin").focus();
-      return;
-    }
-    if (t.id === "btn-yo") {                      // a tus avisos y la salida
-      if (location.hash.slice(1) !== "alineacion") {
-        history.pushState(null, "", "#alineacion");
-        await mostrar("alineacion");
+      dibujarGrafica();
+      // en el móvil la gráfica queda arriba, fuera de la vista: se sube hasta ella
+      if (t.classList.contains("gen") && $("#grafica").getBoundingClientRect().bottom < 120) {
+        scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
       }
-      $("#cuenta")?.scrollIntoView({ block: "center" });
       return;
     }
+    if ("soy" in t.dataset) {
+      S.entrando = Number(t.dataset.soy) || null;
+      S.solicitado = null;
+      $("#v-alineacion").innerHTML = entrarHTML(jornadaActiva());   // sin esperas: si no, el móvil no abre el teclado
+      ($("#inp-pin") || $(".nombres button")).focus();
+      return;
+    }
+    if (t.id === "btn-yo") { abrirCuenta(); return; }
+    if (t.id === "btn-cerrar-cuenta") { $("#cuenta").close(); return; }
+    if (t.id === "btn-reintentar") { location.reload(); return; }
 
     // marcar convocados: sin tope de 11, y sin repintar toda la pantalla, que
     // aquí se dan muchos toques seguidos repasando la foto
@@ -1215,8 +1383,9 @@ document.addEventListener("click", async ev => {
       return;
     }
     if (t.id === "btn-avisos-no") {
-      await guardarAvisos({ p_email: null, p_avisos: false },
-        () => "De acuerdo, no te avisamos. Si cambias de idea, lo tienes aquí abajo.");
+      await guardarAvisos({ p_email: null, p_avisos: false }, () => "");
+      $("#cuenta").close();
+      nota("De acuerdo, no te avisamos. Si cambias de idea, toca tu nombre.");
       return;
     }
     if (t.id === "btn-avisos-off") {
@@ -1233,9 +1402,11 @@ document.addEventListener("click", async ev => {
     if (t.id === "btn-salir") {
       await API.rpc("api_logout", { p_token: S.token }).catch(() => {});
       S.token = null; S.sesion = null; S.jornadaMia = null; S.picks = []; S.guardado = [];
-      S.entrando = null; S.filtro = "";
-      localStorage.removeItem("fr_token");
-      await cargarEstado(); await pintarAlineacion(); scrollTo(0, 0); return;
+      S.entrando = null; S.ultimo = null; S.avisosVisto = false;
+      localStorage.removeItem(CLAVE_SESION);
+      $("#cuenta").close();
+      history.replaceState(null, "", "#alineacion");
+      await cargarEstado(); await mostrar("alineacion"); scrollTo(0, 0); return;
     }
 
     // --- admin ---
@@ -1243,7 +1414,7 @@ document.addEventListener("click", async ev => {
       await conBoton(t, async () => {
         const r = await API.rpc("api_admin_login", { p_pass: $("#adm-pass").value });
         if (!r.ok) { $("#msg-admin").innerHTML = aviso(r.error, "error"); $("#adm-pass").focus(); return; }
-        S.adminToken = r.token; localStorage.setItem("fr_admin", r.token);
+        S.adminToken = r.token; localStorage.setItem(CLAVE_ADMIN, r.token);
         await pintarAdmin();
       });
       return;
@@ -1251,7 +1422,7 @@ document.addEventListener("click", async ev => {
     if (t.id === "btn-salir-admin") {
       await API.rpc("api_logout", { p_token: S.adminToken }).catch(() => {});
       S.adminToken = null; S.estadoAdm = null; S.adminOnce = []; S.adminConv = []; S.lecturaFoto = null;
-      localStorage.removeItem("fr_admin");
+      localStorage.removeItem(CLAVE_ADMIN);
       await pintarAdmin(); return;
     }
     if (t.dataset.ir) {                           // de «necesita tu atención» a su apartado
@@ -1519,8 +1690,19 @@ document.addEventListener("change", async ev => {
   }
 });
 
+// con el PIN ya puesto otras veces, el cuarto número entra solo
+document.addEventListener("input", ev => {
+  if (ev.target.id === "inp-pin" && "solo" in ev.target.dataset && ev.target.value.length === 4) {
+    entrar().catch(e => alert(e.message));
+  }
+});
+
 document.addEventListener("keydown", ev => {
-  if (ev.key === "Enter" && ev.target.id === "inp-pin") $("#btn-entrar")?.click();
+  if (ev.key === "Enter" && ev.target.id === "inp-pin") entrar().catch(e => alert(e.message));
+  if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches?.("#grafica g")) {
+    ev.preventDefault();
+    ev.target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  }
   if (ev.key === "Enter" && ev.target.id === "inp-email") $("#btn-avisos")?.click();
   if (ev.key === "Enter" && ev.target.id === "adm-pass") $("#btn-admin-entrar")?.click();
 });
@@ -1529,15 +1711,22 @@ document.addEventListener("keydown", ev => {
 
 const VISTAS = ["alineacion", "jornada", "general", "admin"];
 
-async function mostrar(vista) {
+// Admin no tiene pestaña: se llega desde tu nombre (o desde la pantalla de entrar).
+function activar(vista) {
   if (!VISTAS.includes(vista)) vista = "alineacion";
   VISTAS.forEach(v => {
     $(`#v-${v}`).classList.toggle("activa", v === vista);
     const enlace = $(`nav a[data-vista="${v}"]`);
+    if (!enlace) return;
     enlace.classList.toggle("activa", v === vista);
     if (v === vista) enlace.setAttribute("aria-current", "page");
     else enlace.removeAttribute("aria-current");
   });
+  return vista;
+}
+
+async function mostrar(vista) {
+  vista = activar(vista);
   try {
     if (vista === "alineacion") await pintarAlineacion();
     if (vista === "jornada")    await pintarJornada();
@@ -1551,16 +1740,17 @@ async function mostrar(vista) {
 window.addEventListener("hashchange", () => {
   const h = location.hash.slice(1);
   if (h === "contenido") return;   // el enlace de saltar al contenido, no una pestaña
+  if ($("#cuenta").open) $("#cuenta").close();
+  nota("");
   mostrar(h);
   scrollTo(0, 0);
 });
 
 /* Si has tocado el once y no lo has guardado, el navegador pregunta antes de
    cerrar la pestaña. Solo cuando hay algo que guardar de verdad: con el plazo
-   cerrado no existe el botón. */
+   cerrado no existe el banquillo. */
 window.addEventListener("beforeunload", ev => {
-  if (!$("#btn-guardar")) return;
-  if (JSON.stringify([...S.picks].sort()) === JSON.stringify([...S.guardado].sort())) return;
+  if (!$("#selector") || !onceCambiado()) return;
   ev.preventDefault();
   ev.returnValue = "";
 });
@@ -1571,8 +1761,8 @@ const estadoCierre = new Map();   // cierre -> estaba cerrado en el tic anterior
 setInterval(() => {
   let acaba_de_cerrar = false;
   $$("[data-cierre]").forEach(el => {
-    const { html, clase } = cuenta(el.dataset.cierre);
-    if (el.innerHTML !== html) el.innerHTML = html;
+    const { texto, clase } = cuenta(el.dataset.cierre), b = $("b", el);
+    if (b.textContent !== texto) b.textContent = texto;
     el.className = `reloj ${clase}`;
     const cerrado = clase === "cerrada";
     if (estadoCierre.get(el.dataset.cierre) === false && cerrado) acaba_de_cerrar = true;
@@ -1588,12 +1778,15 @@ setInterval(() => {
 /* ------------------------------------------------------------------ inicio --- */
 
 (async function inicio() {
+  // la pantalla que toca, ya con su «Cargando…»: antes se quedaba en blanco
+  const vista = activar(location.hash.slice(1));
+  $(`#v-${vista}`).innerHTML = cargandoHTML();
   try {
     if (API.configurado()) await cargarEstado();
   } catch (e) {
-    $("#v-alineacion").innerHTML = pantalla(`<h1 class="vs">No se ha podido conectar</h1>`, aviso(e.message, "error"));
-    $("#v-alineacion").classList.add("activa");
+    $(`#v-${vista}`).innerHTML = pantalla(`<h1 class="vs">No se ha podido conectar</h1>`,
+      `<div>${aviso(e.message, "error")}<div class="botones"><button class="principal" id="btn-reintentar">Volver a intentarlo</button></div></div>`);
     return;
   }
-  await mostrar(location.hash.slice(1) || "alineacion");
+  await mostrar(vista);
 })();

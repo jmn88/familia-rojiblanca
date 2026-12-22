@@ -122,7 +122,8 @@ base de datos y nunca salen de ella.
 
 ### 4. Primer arranque
 
-- Entra en la pestaña **Admin** y escribe la contraseña de administrador que
+- Entra en **Administración** (el enlace de la pantalla de entrar o, si ya has
+  entrado, tocando tu nombre arriba a la derecha) y escribe la contraseña de administrador que
   quieras: **la primera que introduzcas queda fijada** como contraseña de admin.
 - Cada participante, la primera vez que entra, toca su nombre y escribe un PIN
   de 4 dígitos: **ese PIN queda registrado** como suyo. Si alguien lo olvida, tú
@@ -131,7 +132,8 @@ base de datos y nunca salen de ella.
 ## Cómo funciona
 
 - **Mi once**: eliges 11 jugadores de la plantilla. Puedes cambiarlos las
-  veces que quieras hasta el cierre; vale la última versión guardada.
+  veces que quieras hasta el cierre; vale la última versión guardada. Para no
+  empezar de cero, un botón pone tu último once y luego cambias lo que quieras.
 - **Solo se juega al próximo partido.** Aunque el calendario tenga las 38
   jornadas cargadas, solo se puede alinear a la primera que siga con el plazo
   abierto, para que nadie mande su once a la jornada equivocada. Las demás se
@@ -153,7 +155,8 @@ base de datos y nunca salen de ella.
   revelación sigue yendo por la hora prevista, no por si el once se conoce antes.
 - **Clasificación del día**: al cerrarse se revelan todos los onces. En cuanto
   se conoce el once inicial real (lo lee y lo publica solo el robot; ver más
-  abajo), aparecen aciertos y puntos. Debajo de cada
+  abajo), aparecen aciertos y puntos, cuántos
+  pusieron a cada jugador y a quién falló cada uno. Debajo de cada
   alineación se ve **a qué hora la envió cada uno** y, si la retocó, cuándo fue
   el último cambio — para las discusiones de después. Esas horas salen al mismo
   tiempo que las alineaciones: antes del cierre nadie las ve.
@@ -243,7 +246,7 @@ lo escribe en la noticia **en directo** del partido:
 
 Lo busca **cada dos minutos, desde hora y media antes del partido**, y deja de
 mirar en cuanto lo encuentra. Si a **45 minutos del inicio** sigue sin aparecer,
-la pestaña **Admin** te lo avisa en rojo para que lo vayas marcando a mano; ahí
+**Admin** te lo avisa en rojo para que lo vayas marcando a mano; ahí
 verás también a qué hora miró el robot por última vez y con qué se encontró.
 
 De ahí saca los once nombres y **los publica como once oficial**: en ese momento
@@ -377,9 +380,8 @@ jornada ya jugada. Así el correo va **solo a ti** (al administrador) y no queda
 apuntado como enviado.
 
 Es **voluntario y lo decide cada uno**. La primera vez que entras con tu nombre
-te sale la pregunta arriba del todo, con un *Ahora no* que la quita para
-siempre. Después se queda al final de «Mi once» (el botón con tu nombre,
-arriba, te lleva allí), con un interruptor para encender o apagar los avisos y la
+te sale la pregunta, con un *Ahora no* que la quita para siempre. Después se
+cambia tocando tu nombre, arriba a la derecha: ahí hay un interruptor para encender o apagar los avisos y la
 opción de cambiar o borrar el correo.
 
 **El correo se guarda cifrado y no vuelve a salir de la base de datos.** No
@@ -464,7 +466,7 @@ deliberado, porque si no habría gente penalizada por un fallo de lectura.
 ## Estructura
 
 ```
-index.html            la web entera (4 pestañas)
+index.html            la web entera
 demo.html             la misma web con datos de ejemplo y sin base de datos,
                       para probar sin tocar nada real
 app/config.js         URL y clave de Supabase

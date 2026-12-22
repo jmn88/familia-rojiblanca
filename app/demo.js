@@ -410,5 +410,5 @@ const API = (function () {
     return acciones[fn](args);
   }
 
-  return { rpc, configurado: () => true, reiniciar: () => { localStorage.removeItem(CLAVE); location.reload(); } };
+  return { rpc, demo: true, configurado: () => true, reiniciar: () => { localStorage.removeItem(CLAVE); location.reload(); } };
 })();
