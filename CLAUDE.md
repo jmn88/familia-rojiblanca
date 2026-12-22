@@ -752,14 +752,14 @@ ejecución deshace ese fichero entero.
 
 ## Estado actual
 
-Al día a 22 de diciembre de 2026. **Todo lo descrito arriba está en producción**,
-salvo la segunda vuelta al diseño si la rama `vuelta-al-diseno` sigue sin fusionar; cuándo se estrenó cada cosa y qué se comprobó está en `HISTORIA.md`.
+Al día a 22 de diciembre de 2026. **Todo lo descrito arriba está en producción**;
+cuándo se estrenó cada cosa y qué se comprobó está en `HISTORIA.md`.
 
 - Los robots de la convocatoria, el once, los resultados, los avisos y el horario
   van solos y han funcionado con partidos de verdad.
 - Lo último en salir: el rediseño (PR #28 y #29), los sitios en el campo (PR #30), las
-  pruebas del SQL antes de fusionar (PR #31) y el examen de los robots con la dirección
-  nueva del club (PR #32).
+  pruebas del SQL antes de fusionar (PR #31) el examen de los robots con la dirección
+  nueva del club (PR #32) y la segunda vuelta al diseño (PR #33).
 - **La autoprueba da TODO CORRECTO** con el SQL de `main`, pasada en un PostgreSQL
   17 vacío preparado para parecerse a Supabase, no en la base de datos real.
 
@@ -774,6 +774,9 @@ salvo la segunda vuelta al diseño si la rama `vuelta-al-diseno` sigue sin fusio
   PIN, la tira de jugadores y la hoja de compartir), entrar y guardar un once contra la
   base de datos real, y ver la imagen nueva dibujada en GitHub. Esto último, sin molestar a nadie: lanzar «Resultados
   por correo» con el número de una jornada ya jugada.
+- **La gráfica de la general no dice que recorta al último**: si va muy descolgado, su
+  línea se queda pegada abajo para no aplastar a los demás (`lejos`, en
+  `dibujarGrafica()`), y parece a la altura del penúltimo. Falta señalarlo.
 - **Avisar en Admin cuando la convocatoria venga incompleta**: nombres que no casan
   con la plantilla, o menos nombres de los que el club dice que cita.
 - **Ver cargar la convocatoria y el once con la dirección nueva del club**, desde

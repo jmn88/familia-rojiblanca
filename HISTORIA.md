@@ -12,7 +12,8 @@ Lo nuevo se añade arriba, con su fecha.
 
 ## 22 de diciembre de 2026: segunda vuelta al diseño
 
-Rama `vuelta-al-diseno`. Se probó en el navegador del ordenador, imitando móviles
+PR #33, fusionado ese mismo día. En la web publicada se vieron bien las tres pestañas a
+tamaño de móvil (imitado, sin entrar con ningún nombre). Antes de fusionar se probó en el navegador del ordenador, imitando móviles
 (390 × 760 y 360 × 640) y en tamaños de escritorio, en claro y en oscuro:
 
 - Con la demo: entrar (primera vez, PIN malo y PIN bueno), pregunta de los correos,
