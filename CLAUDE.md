@@ -62,7 +62,7 @@ Trabaja como se ha trabajado hasta ahora, que ha funcionado bien:
   solo cambia `CLAUDE.md` o el `README.md` súbelo tú sin preguntar — no despliega
   nada y, esperando un PR propio, acababa colándose en el siguiente y ensuciando
   el diff (pasó dos veces).
-  Si te pide que lo abras y lo fusiones tú (pasó con los PR #28, #29 y #30), se hace en la
+  Si te pide que lo abras y lo fusiones tú (pasó con los PR #28 a #31), se hace en la
   página de GitHub con el navegador integrado; si no hay sesión, que entre él ahí.
   Es para esos PR, no un permiso general.
 - Y si él dice «no lo pases a prod», eso manda sobre todo lo anterior: commit en
@@ -512,7 +512,7 @@ robot/orden_sql.py    arma la orden de SQL, ya escapada, que guarda el resultado
 robot/resumen_horario.py  el resumen del calendario que sale en Actions
 css/estilos.css
 HISTORIA.md           lo ya cerrado: comprobaciones y fallos, jornada a jornada
-pruebas/              prueba el SQL en una base de datos de usar y tirar (con el PR)
+pruebas/              prueba el SQL en una base de datos de usar y tirar
 sql/01_esquema.sql    tablas y cierre de permisos
 sql/02_api.sql        funciones (PIN, cierre, puntuación, admin)
 sql/03_datos.sql      participantes, plantilla y jornada 1
@@ -545,9 +545,8 @@ Por eso los scripts tienen que seguir siendo repetibles — nada de `insert` sin
 desde la web. Si algún cambio no puede cumplir eso, avisa al usuario en vez de
 colarlo.
 
-**Antes de fusionar se prueba solo** (en cuanto se fusione el PR de
-`pruebas-antes-de-publicar`): `probar-sql.yml` salta al subir una rama que toque
-`sql/`, levanta un PostgreSQL vacío, lo aplica desde cero y encima de lo que hay en
+**Antes de fusionar se prueba solo**: `probar-sql.yml` salta con cualquier PR o
+rama que toque `sql/`, levanta un PostgreSQL vacío, lo aplica desde cero y encima de lo que hay en
 `main`, repasa los permisos y pasa la autoprueba. El resultado sale en el PR, con el
 motivo si falla. No usa Supabase ni secrets. Dos cosas a saber: `pruebas/` está fuera
 de `sql/` a propósito, porque lo de `sql/` se aplica a la de verdad; y lo que imita
@@ -719,14 +718,13 @@ cuándo se estrenó cada cosa y qué se comprobó está en `HISTORIA.md`.
 
 - Los robots de la convocatoria, el once, los resultados, los avisos y el horario
   van solos y han funcionado con partidos de verdad.
-- Lo último en salir: el rediseño (PR #28 y #29) y los sitios en el campo (PR #30).
+- Lo último en salir: el rediseño (PR #28 y #29), los sitios en el campo (PR #30) y las
+  pruebas del SQL antes de fusionar (PR #31).
 - **La autoprueba da TODO CORRECTO** con el SQL de `main`, pasada en un PostgreSQL
   17 vacío preparado para parecerse a Supabase, no en la base de datos real.
 
 ## Pendiente
 
-- **Fusionar el PR «Probar el SQL antes de fusionar»** (rama
-  `pruebas-antes-de-publicar`). Lo hace el usuario.
 - **De los sitios en el campo**: guardar uno de verdad en Admin → Plantilla, y que
   el usuario ponga el sitio a los que no se encontraron: Iker Muñoz, Tamiou Kpebane,
   Manuel Ángel, Jesús Cruz, Edu Altozano, Ibra Sow y Scuri. Repasar también
