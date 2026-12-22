@@ -54,7 +54,7 @@ Trabaja como se ha trabajado hasta ahora, que ha funcionado bien:
   solo cambia `CLAUDE.md` o el `README.md` súbelo tú sin preguntar — no despliega
   nada y, esperando un PR propio, acababa colándose en el siguiente y ensuciando
   el diff (pasó dos veces).
-  Si te pide que lo abras y lo fusiones tú (pasó con los PR #28 y #29), se hace en la
+  Si te pide que lo abras y lo fusiones tú (pasó con los PR #28, #29 y #30), se hace en la
   página de GitHub con el navegador integrado; si no hay sesión, que entre él ahí.
   Es para esos PR, no un permiso general.
 - Y si él dice «no lo pases a prod», eso manda sobre todo lo anterior: commit en
@@ -760,6 +760,12 @@ ejecución deshace ese fichero entero.
 
 ## Estado actual
 
+**Los sitios en el campo están en producción** desde el 22 de diciembre de 2026
+(PR #30). Comprobado: «Aplicar SQL» en verde con los nueve ficheros; `api_estado` ya
+devuelve `pos1`/`pos2` y 26 de los 38 jugadores tienen la propuesta; la web publicada
+sirve los mismos ficheros que el repositorio y dibuja la jornada 17 con cada uno en
+su sitio. La imagen nueva se dibujó aquí con el robot y los datos reales de la J17.
+
 **El rediseño está en producción** desde el 21 de diciembre de 2026: la web (PR #28)
 y la imagen del resumen (PR #29). Comprobado en la web publicada: ficheros idénticos
 a los del repositorio, Mi once, Jornada y General con los datos reales, y la imagen de
@@ -850,12 +856,12 @@ inactivos: ver la trampa de las bajas, más arriba.
 
 ## Pendiente
 
-- **Los sitios en el campo, en la rama `posiciones-en-el-campo`**, pendiente de que
-  el usuario fusione el PR. Probado en la demo (móvil y ordenador) y con la imagen de
-  la jornada 17 real. Sin probar: el SQL, que aquí no hay PostgreSQL (la autoprueba
-  lleva cuatro comprobaciones nuevas). Al fusionar, mirar que «Aplicar SQL» quede en
-  verde y que Admin → Plantilla guarde. Sin sitio propuesto, porque no se encontró:
-  Iker Muñoz, Tamiou Kpebane, Manuel Ángel, Jesús Cruz, Edu Altozano, Ibra Sow y Scuri.
+- **De los sitios en el campo queda**: guardar uno de verdad en Admin → Plantilla
+  (con la base de datos real solo se ha probado leerlos), pasar la autoprueba (lleva
+  cuatro comprobaciones nuevas) y que el usuario ponga el sitio a los que no se
+  encontraron: Iker Muñoz, Tamiou Kpebane, Manuel Ángel, Jesús Cruz, Edu Altozano,
+  Ibra Sow y Scuri. Repasar también M. Sierra (banda supuesta), Adrián (se supuso
+  Adrián Pérez) y las secundarias de Kike Salas y Oso, que no venían de ninguna fuente.
 
 - **Del rediseño quedan tres cosas por ver**: la web en un móvil de verdad (incluida
   la hoja de compartir), entrar y guardar un once contra la base de datos real, y la
