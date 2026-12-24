@@ -10,6 +10,18 @@ manda `CLAUDE.md`.
 
 Lo nuevo se añade arriba, con su fecha.
 
+## 24 de diciembre de 2026: permisos y freno por conexión
+
+PR #34, fusionado ese mismo día. Comprobado después en la base de datos real:
+
+- Con la clave pública, `f_clave_email`, `f_conexion`, `f_freno`, `f_jornada_proxima`,
+  `robot_avisos_pendientes` y `robot_solicitudes_pendientes` contestan «permission
+  denied». La web responde igual que antes.
+- Nueve contraseñas de administrador malas seguidas desde la nube, y Jesús entró en Admin
+  un minuto después desde la suya. Con el freno anterior se habría quedado fuera. La
+  novena mala tampoco se bloqueó, porque la nube cambia de dirección en cada petición: es
+  decir, `cf-connecting-ip` sí llega a la base de datos.
+
 ## 22 de diciembre de 2026: segunda vuelta al diseño
 
 PR #33, fusionado ese mismo día. En la web publicada se vieron bien las tres pestañas a
