@@ -2,7 +2,8 @@
 -- tablas ni llamar a las funciones de los robots.
 --
 -- Los ficheros 05 a 09 ya lo miran cada uno por su lado mientras se aplican;
--- esto lo repasa al final, cuando ya no queda ninguno por pasar.
+-- esto lo repasa todo, al final y tambien entre fichero y fichero (ver
+-- aplicar_vigilando en probar_sql.sh).
 
 do $$
 declare
@@ -30,10 +31,10 @@ begin
     from pg_proc p
     cross join unnest(array['anon', 'authenticated']) rol
    where p.pronamespace = 'public'::regnamespace
-     and (p.proname like 'robot\_%' or p.proname = 'f_clave_email')
+     and p.proname not like 'api\_%'
      and has_function_privilege(rol, p.oid, 'execute');
   if v_mal is not null then
-    fallos := fallos || E'\n- funciones de los robots abiertas a la clave publica: ' || v_mal;
+    fallos := fallos || E'\n- funciones que no son de la web (api_*) abiertas a la clave publica: ' || v_mal;
   end if;
 
   if fallos <> '' then

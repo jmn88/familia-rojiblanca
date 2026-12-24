@@ -769,6 +769,103 @@ begin
     fallos := fallos || E'\n- a un portero le deja puesto un sitio de jugador de campo';
   end if;
 
+  -- ------------------------------------------------------- freno al PIN
+  -- Los fallos de una conexion no pueden dejar sin entrar a los demas, y probar
+  -- PIN desde muchas no puede salir mas a cuenta que antes (32 por hora).
+  delete from intentos_login;
+  insert into participantes (nombre) values ('ZZ Freno') returning id into v_n;
+
+  perform set_config('request.headers', '{"cf-connecting-ip":"192.0.2.1"}', true);   -- su casa
+  r := api_login(v_n, '1234');
+
+  perform set_config('request.headers', '{"cf-connecting-ip":"198.51.100.1"}', true);
+  for i in 1..8 loop r := api_login(v_n, '0000'); end loop;
+  r := api_login(v_n, '1234');
+  if (r->>'ok')::boolean then
+    fallos := fallos || E'\n- tras 8 fallos, la misma conexion puede seguir probando PIN';
+  end if;
+  -- lo que escriba quien llama en x-forwarded-for no puede servir para saltarselo
+  perform set_config('request.headers',
+    '{"cf-connecting-ip":"198.51.100.1","x-forwarded-for":"203.0.113.9"}', true);
+  r := api_login(v_n, '1234');
+  if (r->>'ok')::boolean then
+    fallos := fallos || E'\n- el freno del PIN se salta con un x-forwarded-for inventado';
+  end if;
+
+  perform set_config('request.headers', '{"cf-connecting-ip":"198.51.100.2"}', true);
+  r := api_login(v_n, '1234');
+  if not (r->>'ok')::boolean then
+    fallos := fallos || E'\n- los fallos de una conexion dejan sin entrar a otra';
+  end if;
+
+  -- una sola conexion, insistiendo toda la hora: se queda en 20
+  delete from intentos_login where participante_id = v_n and not exito;
+  perform set_config('request.headers', '{"cf-connecting-ip":"198.51.100.1"}', true);
+  for i in 1..60 loop
+    r := api_login(v_n, '0000');
+    if i % 10 = 0 then
+      update intentos_login set cuando = cuando - interval '16 minutes'
+       where participante_id = v_n and not exito and cuando > now() - interval '1 minute';
+    end if;
+  end loop;
+  select count(*) into v_pts from intentos_login where participante_id = v_n and not exito;
+  if v_pts <> 20 then
+    fallos := fallos || E'\n- una sola conexion puede fallar ' || v_pts || ' veces en una hora, y no 20';
+  end if;
+
+  -- muchas conexiones a la vez: 32 entre todas, y quien ya entro alguna vez pasa
+  delete from intentos_login where participante_id = v_n and not exito;
+  for i in 1..60 loop
+    perform set_config('request.headers', format('{"cf-connecting-ip":"203.0.113.%s"}', i), true);
+    r := api_login(v_n, '0000');
+  end loop;
+  select count(*) into v_pts from intentos_login where participante_id = v_n and not exito;
+  if v_pts <> 32 then
+    fallos := fallos || E'\n- entre muchas conexiones se pueden probar ' || v_pts || ' PIN por hora, y no 32';
+  end if;
+  perform set_config('request.headers', '{"cf-connecting-ip":"192.0.2.1"}', true);
+  r := api_login(v_n, '1234');
+  if not (r->>'ok')::boolean then
+    fallos := fallos || E'\n- un ataque deja sin entrar a quien ya habia entrado desde su conexion';
+  end if;
+
+  -- en IPv6, cambiar de direccion dentro de la misma casa no da mas intentos
+  delete from intentos_login where participante_id = v_n and not exito;
+  for i in 1..9 loop
+    perform set_config('request.headers', format('{"cf-connecting-ip":"2001:db8:1:1::%s"}', i), true);
+    r := api_login(v_n, '0000');
+  end loop;
+  select count(*) into v_pts from intentos_login where participante_id = v_n and not exito;
+  if v_pts <> 8 then
+    fallos := fallos || E'\n- en IPv6 el freno se salta cambiando de direccion (' || v_pts || ' fallos)';
+  end if;
+
+  -- sin saber la conexion, o con una cabecera rara, lo de siempre: 8 entre todos
+  delete from intentos_login where participante_id = v_n and not exito;
+  for i in 1..10 loop
+    perform set_config('request.headers',
+      case when i % 2 = 0 then '' else '{"cf-connecting-ip":"esto no es una direccion"}' end, true);
+    r := api_login(v_n, '0000');
+  end loop;
+  select count(*) into v_pts from intentos_login where participante_id = v_n and not exito;
+  if v_pts <> 8 then
+    fallos := fallos || E'\n- sin saber la conexion se admiten ' || v_pts || ' fallos, y no 8';
+  end if;
+
+  -- y lo mismo para el administrador
+  perform set_config('request.headers', '{"cf-connecting-ip":"198.51.100.1"}', true);
+  for i in 1..9 loop r := api_admin_login('no-es-esta'); end loop;
+  r := api_admin_login('prueba-autoprueba');
+  if (r->>'ok')::boolean then
+    fallos := fallos || E'\n- tras 8 fallos se puede seguir probando la contrasena de administrador';
+  end if;
+  perform set_config('request.headers', '{"cf-connecting-ip":"192.0.2.1"}', true);
+  r := api_admin_login('prueba-autoprueba');
+  if not (r->>'ok')::boolean then
+    fallos := fallos || E'\n- los fallos de otro dejan al administrador sin entrar';
+  end if;
+  perform set_config('request.headers', '', true);
+
   -- ----------------------------------------------------------- resultado
   if fallos = '' then
     raise exception E'AUTOPRUEBA: TODO CORRECTO. Nada de lo creado en la prueba se ha guardado.';

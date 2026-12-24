@@ -130,6 +130,73 @@ set search_path = public, extensions, pg_temp as $$
   )
 $$;
 
+-- ------------------------------------------------------------ freno al PIN ---
+-- Con la que se hace la huella de la conexion. Se crea sola la primera vez.
+insert into config (clave, valor)
+values ('conexion_clave', gen_random_uuid()::text || gen_random_uuid()::text)
+on conflict (clave) do nothing;
+
+-- La huella de la conexion desde la que llega la peticion, o null si no se sabe.
+--
+-- Se mira 'cf-connecting-ip', que la escribe Cloudflare (por donde pasa todo lo
+-- de Supabase). NO vale 'x-forwarded-for', aunque salga en su documentacion: su
+-- primera direccion la escribe quien llama, y puede poner lo que quiera.
+-- En IPv6 cada casa tiene millones de direcciones: cuenta el tramo /64 entero.
+create or replace function f_conexion()
+returns text language plpgsql stable security definer
+set search_path = public, extensions, pg_temp as $$
+declare v_ip inet;
+begin
+  v_ip := (nullif(current_setting('request.headers', true), '')::json->>'cf-connecting-ip')::inet;
+  if v_ip is null then return null; end if;
+  if family(v_ip) = 6 then v_ip := network(set_masklen(v_ip, 64)); end if;
+  return (select encode(sha256(convert_to(valor || v_ip::text, 'UTF8')), 'hex')
+            from config where clave = 'conexion_clave');
+exception when others then
+  return null;                       -- una cabecera rara no puede impedir entrar
+end $$;
+
+-- ¿Hay que parar este intento de entrar? (p_participante null = el administrador)
+--
+-- Antes eran 8 fallos por cuarto de hora y nombre, vinieran de donde vinieran:
+-- cualquiera podia fallar a proposito y dejar a otro sin entrar. Ahora:
+--
+--   * cada conexion responde de sus fallos: 8 por cuarto de hora y 20 por hora;
+--   * entre todas las conexiones desconocidas, 32 por hora. Es el mismo ritmo que
+--     habia antes (8 x 4), asi que probar PIN desde muchos sitios no sale mas a
+--     cuenta. Una sola no llega a gastarlos, porque se queda en 20;
+--   * a quien ya ha entrado con ese nombre desde esa conexion en los ultimos 90
+--     dias, los fallos de los demas no le afectan.
+--
+-- Sin saber la conexion se queda en lo de antes: 8 por cuarto de hora entre todos.
+create or replace function f_freno(p_participante int)
+returns boolean language plpgsql stable security definer
+set search_path = public, extensions, pg_temp as $$
+declare
+  v_con       text := f_conexion();
+  v_conocidas text[];
+  v_cuarto    int;
+  v_hora      int;
+  v_extranos  int;
+begin
+  select coalesce(array_agg(distinct conexion), '{}') into v_conocidas
+    from intentos_login
+   where participante_id is not distinct from p_participante
+     and exito and conexion is not null and cuando > now() - interval '90 days';
+
+  select count(*) filter (where conexion is not distinct from v_con
+                            and cuando > now() - interval '15 minutes'),
+         count(*) filter (where conexion = v_con),
+         count(*) filter (where conexion is null or not (conexion = any(v_conocidas)))
+    into v_cuarto, v_hora, v_extranos
+    from intentos_login
+   where participante_id is not distinct from p_participante
+     and not exito and cuando > now() - interval '1 hour';
+
+  return v_cuarto >= 8 or v_hora >= 20
+      or (v_extranos >= 32 and not coalesce(v_con = any(v_conocidas), false));
+end $$;
+
 -- ------------------------------------------------------------------ login ---
 
 create or replace function api_login(p_participante int, p_pin text)
@@ -138,7 +205,6 @@ set search_path = public, extensions, pg_temp as $$
 declare
   v       participantes;
   v_token uuid;
-  v_fallos int;
   v_nuevo boolean;
 begin
   if p_pin is null or p_pin !~ '^[0-9]{4}$' then
@@ -150,21 +216,19 @@ begin
     return json_build_object('ok', false, 'error', 'Participante no valido');
   end if;
 
-  select count(*) into v_fallos from intentos_login
-   where participante_id = p_participante and not exito and cuando > now() - interval '15 minutes';
-  if v_fallos >= 8 then
-    return json_build_object('ok', false, 'error', 'Demasiados intentos fallidos, espera 15 minutos');
+  if f_freno(p_participante) then
+    return json_build_object('ok', false, 'error', 'Demasiados intentos fallidos, prueba dentro de un rato');
   end if;
 
   v_nuevo := v.pin_hash is null;
   if v_nuevo then
     update participantes set pin_hash = crypt(p_pin, gen_salt('bf')) where id = v.id;
   elsif v.pin_hash <> crypt(p_pin, v.pin_hash) then
-    insert into intentos_login(participante_id, exito) values (p_participante, false);
+    insert into intentos_login(participante_id, exito, conexion) values (p_participante, false, f_conexion());
     return json_build_object('ok', false, 'error', 'PIN incorrecto');
   end if;
 
-  insert into intentos_login(participante_id, exito) values (p_participante, true);
+  insert into intentos_login(participante_id, exito, conexion) values (p_participante, true, f_conexion());
   insert into sesiones(participante_id) values (v.id) returning token into v_token;
 
   return json_build_object('ok', true, 'token', v_token, 'nombre', v.nombre,
@@ -367,16 +431,14 @@ $$;
 create or replace function api_admin_login(p_pass text)
 returns json language plpgsql security definer
 set search_path = public, extensions, pg_temp as $$
-declare v_hash text; v_token uuid; v_fallos int; v_nueva boolean;
+declare v_hash text; v_token uuid; v_nueva boolean;
 begin
   if length(coalesce(p_pass, '')) < 6 then
     return json_build_object('ok', false, 'error', 'La contrasena debe tener al menos 6 caracteres');
   end if;
 
-  select count(*) into v_fallos from intentos_login
-   where participante_id is null and not exito and cuando > now() - interval '15 minutes';
-  if v_fallos >= 8 then
-    return json_build_object('ok', false, 'error', 'Demasiados intentos fallidos, espera 15 minutos');
+  if f_freno(null) then
+    return json_build_object('ok', false, 'error', 'Demasiados intentos fallidos, prueba dentro de un rato');
   end if;
 
   select valor into v_hash from config where clave = 'admin_pass_hash';
@@ -385,11 +447,11 @@ begin
   if v_nueva then
     insert into config (clave, valor) values ('admin_pass_hash', crypt(p_pass, gen_salt('bf')));
   elsif v_hash <> crypt(p_pass, v_hash) then
-    insert into intentos_login(participante_id, exito) values (null, false);
+    insert into intentos_login(participante_id, exito, conexion) values (null, false, f_conexion());
     return json_build_object('ok', false, 'error', 'Contrasena incorrecta');
   end if;
 
-  insert into intentos_login(participante_id, exito) values (null, true);
+  insert into intentos_login(participante_id, exito, conexion) values (null, true, f_conexion());
   insert into sesiones(participante_id, es_admin) values (null, true) returning token into v_token;
   return json_build_object('ok', true, 'token', v_token, 'password_nueva', v_nueva);
 end $$;
@@ -620,5 +682,25 @@ begin
   return json_build_object('ok', true, 'id', v_id);
 end $$;
 
--- La web solo puede llamar a estas funciones; las tablas siguen cerradas.
-grant execute on all functions in schema public to anon, authenticated;
+-- ------------------------------------------------------------- permisos ---
+-- La web solo puede llamar a las api_*; las tablas siguen cerradas.
+--
+-- Nunca «grant execute on all functions»: asi estuvo hasta diciembre de 2026, y
+-- volvia a abrir las de los robots cada vez que se aplicaba este fichero, hasta
+-- que los de detras las cerraban. Lo que no es api_* (robot_*, f_*) se cierra
+-- aqui mismo, y a PUBLIC tambien, que anon lo hereda.
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as firma, p.proname like 'api\_%' as de_la_web
+             from pg_proc p
+            where p.pronamespace = 'public'::regnamespace
+              and (p.proname like 'api\_%' or p.proname like 'robot\_%' or p.proname like 'f\_%')
+  loop
+    if f.de_la_web then
+      execute format('grant execute on function %s to anon, authenticated', f.firma);
+    else
+      execute format('revoke execute on function %s from public, anon, authenticated', f.firma);
+    end if;
+  end loop;
+end $$;

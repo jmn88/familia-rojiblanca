@@ -41,6 +41,22 @@ aplicar() {  # aplicar <base> <carpeta sql> <descripcion>
   done
 }
 
+# Lo mismo, sobre una base de datos que ya esta en marcha, repasando los permisos
+# despues de cada fichero. Cada uno va en su transaccion: lo que uno deje abierto
+# lo esta DE VERDAD hasta que otro lo cierre, y si el siguiente falla, se queda
+# asi. Se mira a partir del 02, que es el que reparte los permisos.
+aplicar_vigilando() {  # aplicar_vigilando <base> <descripcion>
+  local f
+  for f in "$SQL_NUEVO"/0*.sql; do
+    echo "   $2: $(basename "$f")"
+    psql -d "$1" -X -q -v ON_ERROR_STOP=1 --single-transaction -f "$f" >"$SALIDA" 2>&1 \
+      || fallo "$2: no se puede aplicar $(basename "$f")"
+    case "$(basename "$f")" in 01*) continue ;; esac
+    psql -d "$1" -X -q -v ON_ERROR_STOP=1 -f "$AQUI/permisos.sql" >"$SALIDA" 2>&1 \
+      || fallo "$2: permisos abiertos despues de $(basename "$f")"
+  done
+}
+
 probar() {  # probar <base> <descripcion>
   psql -d "$1" -X -q -v ON_ERROR_STOP=1 -f "$AQUI/permisos.sql" >"$SALIDA" 2>&1 \
     || fallo "$2: permisos"
@@ -62,14 +78,14 @@ preparar() {  # preparar <base>
 echo "── Desde cero"
 preparar prueba_cero
 aplicar prueba_cero "$SQL_NUEVO" "Desde cero"
-aplicar prueba_cero "$SQL_NUEVO" "Desde cero, repetido"
+aplicar_vigilando prueba_cero "Desde cero, repetido"
 probar  prueba_cero "Desde cero"
 
 echo "── Encima de lo que hay en main"
 preparar prueba_main
 aplicar prueba_main "$SQL_DE_MAIN" "Lo que hay en main"
-aplicar prueba_main "$SQL_NUEVO" "Encima de main"
-aplicar prueba_main "$SQL_NUEVO" "Encima de main, repetido"
+aplicar_vigilando prueba_main "Encima de main"
+aplicar_vigilando prueba_main "Encima de main, repetido"
 probar  prueba_main "Encima de main"
 
 echo "::notice title=SQL probado::Se aplica bien desde cero y encima de main, los permisos estan cerrados y la autoprueba dice TODO CORRECTO."
