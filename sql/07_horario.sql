@@ -148,8 +148,7 @@ end $$;
 -- Solo el proceso de GitHub con la cadena de conexion. Como se explica en
 -- 05_robot.sql, no basta con quitarselo a anon: PostgreSQL da execute a PUBLIC
 -- en cada funcion nueva y anon lo hereda. Y hay que hacerlo aqui mismo, porque
--- 02_api.sql vuelve a dar permiso a todas las funciones cada vez que se aplica
--- y el bucle de 05_robot.sql ya ha pasado cuando se llega a este fichero.
+-- el bucle de 05_robot.sql ya ha pasado cuando se llega a este fichero.
 
 revoke execute on function robot_pendiente_horario() from public, anon, authenticated;
 revoke execute on function robot_horario(json, text) from public, anon, authenticated;

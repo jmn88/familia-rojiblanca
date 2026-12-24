@@ -193,9 +193,8 @@ end $$;
 -- (comprobado en vivo: se podian llamar desde la web con la clave publica).
 -- Hay que retirarselo tambien a PUBLIC.
 -- Se hace en bucle sobre TODAS las que se llamen robot_algo, y no con una lista
--- escrita a mano: 02_api.sql vuelve a dar permiso a todas las funciones cada vez
--- que se aplica, asi que una funcion nueva del robot que no estuviera en la
--- lista se quedaria abierta hasta que alguien se acordara de anadirla aqui.
+-- escrita a mano: una funcion nueva del robot que no estuviera en la lista se
+-- quedaria abierta hasta que alguien se acordara de anadirla aqui.
 do $$
 declare f record;
 begin

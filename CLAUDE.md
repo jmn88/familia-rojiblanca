@@ -506,15 +506,22 @@ seguridad no puede depender del navegador**:
 - Todas las tablas tienen RLS activado y **ninguna política** para el rol
   anónimo: con la clave pública no se puede leer ni escribir directamente.
 - Todo pasa por funciones `SECURITY DEFINER` en `sql/02_api.sql`, las únicas que
-  tocan las tablas. Ahí se validan el PIN (bcrypt, con límite de 8 intentos
-  fallidos por cuarto de hora), la hora de cierre contra el reloj del servidor y
+  tocan las tablas. Ahí se validan el PIN (bcrypt, con freno a los
+  fallos, ver abajo), la hora de cierre contra el reloj del servidor y
   la visibilidad de las alineaciones.
 - **Regla de oro: cualquier comprobación que importe va en SQL, no en
   JavaScript.** El frontend solo pinta.
 - Las puntuaciones **no se almacenan**: se calculan al vuelo comparando los
   `picks` con el `once_oficial`. Corregir el once oficial recalcula todo solo.
-- Las funciones `robot_*` están **cerradas al rol anónimo**: se llaman con la
-  cadena de conexión desde GitHub, nunca desde la web.
+- **La clave pública solo puede llamar a las `api_*`.** Las `robot_*` se llaman con
+  la cadena de conexión desde GitHub, y las `f_*` son ayudantes de las demás.
+- **El freno a los fallos va por conexión** (`f_freno()`, diciembre de 2026), para el
+  PIN y para la contraseña de administrador: 8 por cuarto de hora y 20 por hora desde
+  cada una, 32 por hora entre todas las desconocidas, y a quien ya entró desde la suya
+  en 90 días no le afectan los fallos ajenos. Motivo: contando solo por nombre,
+  cualquiera podía fallar a propósito y dejar a otro sin entrar. Los 32 son el ritmo que
+  ya había: si los subes, adivinar un PIN sale más fácil. De la conexión se guarda una
+  huella, nunca la dirección.
 
 Ficheros:
 
@@ -701,13 +708,14 @@ ejecución deshace ese fichero entero.
   en la consola dice qué código hay cargado de verdad.
 - **En YAML, un heredoc dentro de `run: |` rompe la indentación.** Si necesitas
   varias líneas de Python, ponlo en un fichero de `robot/`.
-- **`02_api.sql` vuelve a dar permisos a TODAS las funciones cada vez que se
-  aplica** (`grant execute on all functions ... to anon`). Por eso una función
-  `robot_*` creada en un fichero posterior al 05 se quedaba abierta al rol
-  anónimo hasta que el 05 volvía a pasar, y su comprobación final petaba en la
-  siguiente ejecución. Arreglado: el 05 ya no lleva una lista escrita a mano,
-  sino un bucle que las retira todas. **Una función nueva del robot en un fichero
-  posterior tiene que retirarse los permisos ella misma**, además.
+- **Nunca `grant execute on all functions`.** `02_api.sql` lo hacía y abría las de los
+  robots hasta que los ficheros siguientes las cerraban; como cada uno va en su
+  transacción, el rato era real, y con un fallo a medias se quedaba así. Ahora solo da
+  permiso a las `api_*` y cierra lo demás, y `probar_sql.sh` repasa los permisos después
+  de cada fichero. **Una función nueva del robot en un fichero posterior tiene que
+  retirarse los permisos ella misma**, además.
+- **Para saber desde dónde llaman, `cf-connecting-ip` y no `x-forwarded-for`**, aunque
+  la documentación de Supabase diga lo segundo: ahí quien llama escribe lo que quiera.
 - **Una función marcada `stable` no puede escribir.** `f_clave_email()` creaba la
   llave si no existía, y la llama `robot_avisos_pendientes()`, que es `stable`:
   PostgreSQL lo rechaza. Ahora la llave solo la lee, y de crearla se encarga
@@ -777,6 +785,10 @@ cuándo se estrenó cada cosa y qué se comprobó está en `HISTORIA.md`.
   PIN, la tira de jugadores y la hoja de compartir), entrar y guardar un once contra la
   base de datos real, y ver la imagen nueva dibujada en GitHub. Esto último, sin molestar a nadie: lanzar «Resultados
   por correo» con el número de una jornada ya jugada.
+- **Ver el freno por conexión en la base de datos real**: que Supabase entrega
+  `cf-connecting-ip` no está en su documentación. Si no llegara, el freno se queda como
+  antes, 8 por cuarto de hora entre todos. Se nota en que `intentos_login.conexion`
+  sale a null.
 - **Avisar en Admin cuando la convocatoria venga incompleta**: nombres que no casan
   con la plantilla, o menos nombres de los que el club dice que cita.
 - **Ver cargar la convocatoria y el once con la dirección nueva del club**, desde

@@ -524,7 +524,8 @@ data/seed.json        los mismos datos en JSON, para referencia
 - Las tablas están cerradas: con la clave pública no se puede leer ni escribir
   nada directamente (comprobado).
 - El PIN se guarda con *hash* bcrypt; ni viaja de vuelta ni se puede consultar.
-- Ocho intentos fallidos por participante y cuarto de hora, y luego a esperar.
+- Ocho intentos fallidos por cuarto de hora desde cada conexión, y luego a esperar.
+  Los fallos de otro no te dejan a ti sin entrar.
   Un PIN de 4 dígitos con ese límite aguanta de sobra para un grupo de amigos,
   pero no es una cuenta bancaria: no uses un PIN que uses para otra cosa.
 - El plazo de cierre lo comprueba la base de datos con su propio reloj, así que

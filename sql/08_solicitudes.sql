@@ -223,8 +223,7 @@ end $$;
 -- api_solicitar la llama cualquiera (es la puerta de entrada) y las api_admin_*
 -- validan el token dentro. Lo del robot, solo el proceso de GitHub: como se
 -- explica en 05_robot.sql, no basta con quitarselo a anon, hay que retirarselo
--- tambien a PUBLIC. Y hay que hacerlo aqui, porque 02_api.sql vuelve a dar
--- permiso a todas las funciones cada vez que se aplica y el bucle de
+-- tambien a PUBLIC. Y hay que hacerlo aqui, porque el bucle de
 -- 05_robot.sql ya ha pasado cuando se llega a este fichero.
 
 grant  execute on function api_solicitar(text, text, text)      to anon, authenticated;

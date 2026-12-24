@@ -187,6 +187,10 @@ create table if not exists intentos_login (
   exito           boolean not null,
   cuando          timestamptz not null default now()
 );
+-- Desde que conexion se hizo, para que los fallos de uno no le cierren la puerta
+-- a los demas (ver f_freno en 02_api.sql). Se guarda una huella, nunca
+-- la direccion. null = no se sabe.
+alter table intentos_login add column if not exists conexion text;
 create index if not exists ix_intentos on intentos_login (participante_id, cuando desc);
 
 -- clave/valor para la contrasena de administrador
