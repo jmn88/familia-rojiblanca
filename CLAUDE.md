@@ -763,7 +763,7 @@ ejecución deshace ese fichero entero.
 
 ## Estado actual
 
-Al día a 24 de diciembre de 2026. **Todo lo descrito arriba está en producción**;
+Al día a 25 de diciembre de 2026. **Todo lo descrito arriba está en producción**;
 cuándo se estrenó cada cosa y qué se comprobó está en `HISTORIA.md`.
 
 - Los robots de la convocatoria, el once, los resultados, los avisos y el horario
@@ -786,11 +786,6 @@ cuándo se estrenó cada cosa y qué se comprobó está en `HISTORIA.md`.
   PIN, la tira de jugadores y la hoja de compartir), entrar y guardar un once contra la
   base de datos real, y ver la imagen nueva dibujada en GitHub. Esto último, sin molestar a nadie: lanzar «Resultados
   por correo» con el número de una jornada ya jugada.
-- **Ver en la base de datos real que una misma conexión se bloquea al octavo fallo.** Que
-  los fallos de unos no cierran la puerta a otros ya se ha visto (24 de diciembre de
-  2026); esto, solo en la de pruebas. Ojo al probarlo desde la nube: cada petición sale
-  por una dirección distinta, salvo que vayan todas por la misma conexión abierta (un
-  solo `curl` con varias direcciones).
 - **Avisar en Admin cuando la convocatoria venga incompleta**: nombres que no casan
   con la plantilla, o menos nombres de los que el club dice que cita.
 - **Ver cargar la convocatoria y el once con la dirección nueva del club**, desde

@@ -21,6 +21,9 @@ PR #34, fusionado ese mismo día. Comprobado después en la base de datos real:
   un minuto después desde la suya. Con el freno anterior se habría quedado fuera. La
   novena mala tampoco se bloqueó, porque la nube cambia de dirección en cada petición: es
   decir, `cf-connecting-ip` sí llega a la base de datos.
+- Al día siguiente, nueve malas por una sola conexión abierta (un `curl` con la dirección
+  repetida nueve veces, para que no cambie de salida): ocho «incorrecta» y la novena,
+  bloqueada.
 
 ## 22 de diciembre de 2026: segunda vuelta al diseño
 
